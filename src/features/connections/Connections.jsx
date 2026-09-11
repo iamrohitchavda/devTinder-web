@@ -154,12 +154,59 @@ const Connections = () => {
                 </div>
               )}
 
+              {(connection.collaborationRoles?.length > 0 ||
+                connection.availability?.length > 0) && (
+                <div className="profile-signal mt-4">
+                  {connection.collaborationRoles?.map((role) => (
+                    <span key={role}>role/{role}</span>
+                  ))}
+                  {connection.availability?.map((option) => (
+                    <span key={option}>open:{option}</span>
+                  ))}
+                </div>
+              )}
+
+              {(connection.githubUrl ||
+                connection.portfolioUrl ||
+                connection.projects?.length > 0) && (
+                <div className="project-links mt-4">
+                  {connection.projects?.slice(0, 2).map((project) => (
+                    <a
+                      key={`${project.title}-${project.url}`}
+                      href={project.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      ↗ {project.title}
+                    </a>
+                  ))}
+                  {connection.githubUrl && (
+                    <a
+                      href={connection.githubUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      GitHub
+                    </a>
+                  )}
+                  {connection.portfolioUrl && (
+                    <a
+                      href={connection.portfolioUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Portfolio
+                    </a>
+                  )}
+                </div>
+              )}
+
               <Link
                 to={`/chat/${connection._id}`}
                 state={{ receiver: connection }}
               >
                 <button className="btn btn-outline btn-sm w-full mt-4 rounded-full hover:bg-primary hover:text-white hover:border-primary transition-colors">
-                  Send Message
+                  Open socket
                 </button>
               </Link>
             </div>

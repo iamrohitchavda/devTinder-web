@@ -12,6 +12,7 @@ import Loader from "./Loader";
 import { createSocketConnection } from "../utils/socket";
 import MatchCelebration from "./MatchCelebration";
 import { hideMatch, showMatch } from "../utils/matchSlice";
+import { MobileNavigation } from "./AppNavigation";
 
 const ProtectedLayout = () => {
   const dispatch = useDispatch();
@@ -75,6 +76,7 @@ const ProtectedLayout = () => {
         <Outlet />
       </main>
       <Footer />
+      <MobileNavigation />
       <Toast />
       <MatchCelebration match={match} onClose={() => dispatch(hideMatch())} />
     </div>

@@ -4,11 +4,26 @@ import { removeFeed } from "../utils/feedSlice";
 import { API_BASE_URL } from "../utils/constants";
 import { useState } from "react";
 import { showMatch } from "../utils/matchSlice";
+import ProfileInspector from "./ProfileInspector";
 
 const UserCard = ({ user, compact = false, showActions = true }) => {
-  const { _id, firstName, lastName, photoUrl, age, gender, bio } = user || {};
+  const {
+    _id,
+    firstName,
+    lastName,
+    photoUrl,
+    age,
+    gender,
+    bio,
+    githubUrl,
+    portfolioUrl,
+    projects = [],
+    collaborationRoles = [],
+    availability = [],
+  } = user || {};
   const dispatch = useDispatch();
   const [animationClass, setAnimationClass] = useState("animate-slide-up");
+  const [isInspectorOpen, setIsInspectorOpen] = useState(false);
   const imageHeight = compact ? "h-64 sm:h-72" : "h-[360px] sm:h-[420px]";
 
   const handleSendRequest = async (status, userId) => {
@@ -42,7 +57,8 @@ const UserCard = ({ user, compact = false, showActions = true }) => {
 
   return user ? (
     <div
-      className={`modern-card w-full max-w-sm mx-auto sm:w-96 group relative ${animationClass}`}
+      className={`modern-card card--interactive w-full max-w-sm mx-auto sm:w-96 group relative ${animationClass}`}
+      onClick={() => !compact && setIsInspectorOpen(true)}
     >
       <figure
         className={`relative ${imageHeight} w-full overflow-hidden bg-base-300`}
@@ -86,50 +102,113 @@ const UserCard = ({ user, compact = false, showActions = true }) => {
           </p>
         )}
 
-        {showActions && (
-          <div className="flex justify-center gap-8 mt-4 pt-4 border-t border-base-200">
-            <button
-              className="btn btn-circle w-16 h-16 bg-base-100 border-2 border-error text-error hover:bg-error hover:text-white hover:scale-110 hover:border-error shadow-xl transition-all duration-300 ease-spring"
-              onClick={() => handleSendRequest("ignored", _id)}
-              aria-label="Ignore"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-8 w-8"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
+        {!compact &&
+          (collaborationRoles.length > 0 || availability.length > 0) && (
+            <div className="profile-signal">
+              {collaborationRoles.map((role) => (
+                <span key={role}>role/{role}</span>
+              ))}
+              {availability.map((slot) => (
+                <span key={slot}>open:{slot}</span>
+              ))}
+            </div>
+          )}
+
+        {!compact && projects.length > 0 && (
+          <div className="project-links">
+            {projects.slice(0, 2).map((project) => (
+              <a
+                key={`${project.title}-${project.url}`}
+                href={project.url}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(event) => event.stopPropagation()}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2.5"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
+                ↗ {project.title}
+              </a>
+            ))}
+          </div>
+        )}
+
+        {!compact && (githubUrl || portfolioUrl) && (
+          <div className="profile-links">
+            {githubUrl && (
+              <a
+                href={githubUrl}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(event) => event.stopPropagation()}
+              >
+                GitHub
+              </a>
+            )}
+            {portfolioUrl && (
+              <a
+                href={portfolioUrl}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(event) => event.stopPropagation()}
+              >
+                Portfolio
+              </a>
+            )}
+          </div>
+        )}
+
+        {showActions && (
+          <div className="decision-actions">
+            <button
+              className="decision-command decision-command--pass"
+              onClick={(event) => {
+                event.stopPropagation();
+                handleSendRequest("ignored", _id);
+              }}
+              aria-label="403 Forbidden: pass on this developer"
+            >
+              <span className="decision-command__mark">×</span>
+              <span className="heart-break" aria-hidden="true">
+                <i>♥</i>
+                <i>♥</i>
+              </span>
+              <span>
+                <b>403</b>
+                <small>PASS</small>
+              </span>
             </button>
 
             <button
-              className="btn btn-circle w-16 h-16 bg-base-100 border-2 border-success text-success hover:bg-success hover:text-white hover:scale-110 hover:border-success shadow-xl transition-all duration-300 ease-spring"
-              onClick={() => handleSendRequest("interested", _id)}
-              aria-label="Interested"
+              className="decision-command decision-command--connect"
+              onClick={(event) => {
+                event.stopPropagation();
+                handleSendRequest("interested", _id);
+              }}
+              aria-label="200 OK: connect with this developer"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-8 w-8"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z"
-                  clipRule="evenodd"
-                />
-              </svg>
+              <span className="decision-command__mark">↗</span>
+              <span className="connect-signal" aria-hidden="true">
+                <i>✦</i>
+                <i>✦</i>
+                <i>✦</i>
+              </span>
+              <span>
+                <b>200</b>
+                <small>CONNECT</small>
+              </span>
             </button>
           </div>
         )}
+        {!compact && (
+          <p className="profile-open-hint">
+            click anywhere to inspect profile ↗
+          </p>
+        )}
       </div>
+      {isInspectorOpen && (
+        <ProfileInspector
+          user={user}
+          onClose={() => setIsInspectorOpen(false)}
+        />
+      )}
     </div>
   ) : (
     <div className="flex flex-col items-center justify-center p-12 text-center animate-fade-in bg-base-100 rounded-3xl shadow-lg border border-base-200 max-w-sm mx-auto">

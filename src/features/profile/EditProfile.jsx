@@ -5,6 +5,31 @@ import { API_BASE_URL } from "../../utils/constants";
 import { addUser } from "../../utils/userSlice";
 import UserCard from "../../components/UserCard";
 import { showToast } from "../../utils/toastSlice";
+import {
+  getProfileCompletion,
+  PROFILE_PROMPTS,
+} from "../../utils/profileCompletion";
+
+const AVAILABILITY_OPTIONS = [
+  "hackathon",
+  "open-source",
+  "mentoring",
+  "side-project",
+];
+const ROLE_OPTIONS = [
+  "frontend",
+  "backend",
+  "fullstack",
+  "design",
+  "product",
+  "mentor",
+];
+
+const formatProjects = (projects = []) =>
+  projects.map(({ title, url }) => `${title} | ${url}`).join("\n");
+
+const toPromptAnswers = (prompts = []) =>
+  Object.fromEntries(prompts.map(({ promptId, answer }) => [promptId, answer]));
 
 const EditProfile = ({ user }) => {
   const dispatch = useDispatch();
@@ -16,6 +41,12 @@ const EditProfile = ({ user }) => {
     bio: user.bio || "",
     skills: user.skills?.join(", ") || "",
     age: user.age || "",
+    githubUrl: user.githubUrl || "",
+    portfolioUrl: user.portfolioUrl || "",
+    projects: formatProjects(user.projects),
+    collaborationRoles: user.collaborationRoles || [],
+    availability: user.availability || [],
+    promptAnswers: toPromptAnswers(user.profilePrompts),
   });
 
   const [firstName, setFirstName] = useState(user.firstName || "");
@@ -24,6 +55,16 @@ const EditProfile = ({ user }) => {
   const [bio, setBio] = useState(user.bio || "");
   const [skills, setSkills] = useState(user.skills?.join(", ") || "");
   const [age, setAge] = useState(user.age || "");
+  const [githubUrl, setGithubUrl] = useState(user.githubUrl || "");
+  const [portfolioUrl, setPortfolioUrl] = useState(user.portfolioUrl || "");
+  const [projects, setProjects] = useState(formatProjects(user.projects));
+  const [collaborationRoles, setCollaborationRoles] = useState(
+    user.collaborationRoles || [],
+  );
+  const [availability, setAvailability] = useState(user.availability || []);
+  const [promptAnswers, setPromptAnswers] = useState(
+    toPromptAnswers(user.profilePrompts),
+  );
   const [error, setError] = useState("");
 
   const isChanged =
@@ -32,7 +73,38 @@ const EditProfile = ({ user }) => {
     photoUrl !== initialData.photoUrl ||
     bio !== initialData.bio ||
     skills !== initialData.skills ||
-    age !== initialData.age;
+    age !== initialData.age ||
+    githubUrl !== initialData.githubUrl ||
+    portfolioUrl !== initialData.portfolioUrl ||
+    projects !== initialData.projects ||
+    JSON.stringify(collaborationRoles) !==
+      JSON.stringify(initialData.collaborationRoles) ||
+    JSON.stringify(availability) !== JSON.stringify(initialData.availability) ||
+    JSON.stringify(promptAnswers) !== JSON.stringify(initialData.promptAnswers);
+
+  const profilePrompts = PROFILE_PROMPTS.map(({ id }) => ({
+    promptId: id,
+    answer: promptAnswers[id]?.trim() || "",
+  })).filter(({ answer }) => answer);
+  const profileCompletion = getProfileCompletion({
+    photoUrl,
+    bio,
+    skills: skills.split(",").filter((skill) => skill.trim()),
+    githubUrl,
+    portfolioUrl,
+    availability,
+    profilePrompts,
+  });
+
+  const toggleValue = (value, values, setValues, limit) => {
+    setValues((currentValues) =>
+      currentValues.includes(value)
+        ? currentValues.filter((currentValue) => currentValue !== value)
+        : currentValues.length < limit
+          ? [...currentValues, value]
+          : currentValues,
+    );
+  };
 
   const handleUpdate = async () => {
     setError("");
@@ -42,6 +114,12 @@ const EditProfile = ({ user }) => {
         .split(",")
         .map((skill) => skill.trim())
         .filter((skill) => skill);
+      const projectList = projects
+        .split("\n")
+        .map((project) => project.split("|").map((value) => value.trim()))
+        .filter(([title, url]) => title && url)
+        .slice(0, 3)
+        .map(([title, url]) => ({ title, url }));
 
       const res = await axios.patch(
         API_BASE_URL + "/profile/edit",
@@ -52,6 +130,12 @@ const EditProfile = ({ user }) => {
           bio,
           skills: skillsArray,
           age,
+          githubUrl,
+          portfolioUrl,
+          projects: projectList,
+          collaborationRoles,
+          availability,
+          profilePrompts,
         },
         { withCredentials: true },
       );
@@ -71,6 +155,12 @@ const EditProfile = ({ user }) => {
         bio,
         skills,
         age,
+        githubUrl,
+        portfolioUrl,
+        projects,
+        collaborationRoles,
+        availability,
+        promptAnswers,
       });
     } catch (err) {
       dispatch(
@@ -240,6 +330,156 @@ const EditProfile = ({ user }) => {
                 value={skills}
                 onChange={(e) => setSkills(e.target.value)}
               />
+            </div>
+
+            <div className="form-control w-full">
+              <label className="label py-1">
+                <span className="label-text font-semibold text-base-content/80">
+                  GitHub URL
+                </span>
+              </label>
+              <input
+                type="url"
+                className="input input-bordered w-full rounded-xl"
+                placeholder="https://github.com/you"
+                value={githubUrl}
+                onChange={(event) => setGithubUrl(event.target.value)}
+              />
+            </div>
+
+            <div className="form-control w-full">
+              <label className="label py-1">
+                <span className="label-text font-semibold text-base-content/80">
+                  Portfolio URL
+                </span>
+              </label>
+              <input
+                type="url"
+                className="input input-bordered w-full rounded-xl"
+                placeholder="https://yourportfolio.dev"
+                value={portfolioUrl}
+                onChange={(event) => setPortfolioUrl(event.target.value)}
+              />
+            </div>
+
+            <div className="form-control w-full sm:col-span-2">
+              <label className="label py-1">
+                <span className="label-text font-semibold text-base-content/80">
+                  Featured projects / pinned repositories
+                </span>
+              </label>
+              <textarea
+                className="textarea textarea-bordered w-full rounded-xl min-h-24"
+                placeholder={
+                  "DevTinder | https://github.com/you/devtinder\nMy portfolio | https://example.com"
+                }
+                value={projects}
+                onChange={(event) => setProjects(event.target.value)}
+              />
+              <span className="mt-1 text-xs text-base-content/50">
+                One per line: project name | URL. Up to three.
+              </span>
+            </div>
+
+            <div className="form-control w-full sm:col-span-2">
+              <label className="label py-1">
+                <span className="label-text font-semibold text-base-content/80">
+                  Preferred collaboration roles
+                </span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {ROLE_OPTIONS.map((role) => (
+                  <button
+                    key={role}
+                    type="button"
+                    onClick={() =>
+                      toggleValue(
+                        role,
+                        collaborationRoles,
+                        setCollaborationRoles,
+                        3,
+                      )
+                    }
+                    className={`profile-toggle ${collaborationRoles.includes(role) ? "profile-toggle--selected" : ""}`}
+                  >
+                    {role}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="form-control w-full sm:col-span-2">
+              <label className="label py-1">
+                <span className="label-text font-semibold text-base-content/80">
+                  Available for
+                </span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {AVAILABILITY_OPTIONS.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() =>
+                      toggleValue(option, availability, setAvailability, 4)
+                    }
+                    className={`profile-toggle ${availability.includes(option) ? "profile-toggle--selected" : ""}`}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="form-control w-full sm:col-span-2">
+              <label className="label py-1">
+                <span className="label-text font-semibold text-base-content/80">
+                  Build notes — answer all three
+                </span>
+              </label>
+              <div className="prompt-editor">
+                {PROFILE_PROMPTS.map(({ id, question }) => (
+                  <label key={id}>
+                    <span>{question}</span>
+                    <textarea
+                      className="textarea textarea-bordered w-full rounded-xl min-h-20"
+                      maxLength={180}
+                      value={promptAnswers[id] || ""}
+                      onChange={(event) =>
+                        setPromptAnswers((current) => ({
+                          ...current,
+                          [id]: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="profile-compiler">
+            <div className="profile-compiler__header">
+              <span>PROFILE_COMPILER</span>
+              <span>{profileCompletion.percentage}% complete</span>
+            </div>
+            <div className="profile-compiler__body">
+              <div className="profile-compiler__meter">
+                <span style={{ width: `${profileCompletion.percentage}%` }} />
+              </div>
+              {profileCompletion.incomplete.map(({ label }) => (
+                <p key={label}>! {label}</p>
+              ))}
+              {profileCompletion.percentage < 100 && (
+                <p className="profile-compiler__suggestion">
+                  Complete your signal to improve how often the right
+                  collaborators discover you.
+                </p>
+              )}
+              {profileCompletion.percentage === 100 && (
+                <p className="profile-compiler__success">
+                  ✓ Build passed. Your profile is ready to be discovered.
+                </p>
+              )}
             </div>
           </div>
 

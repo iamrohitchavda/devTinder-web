@@ -1,13 +1,46 @@
 import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 import { DEFAULT_PROFILE_PHOTO } from "../utils/constants";
 
 const codeParticles = ["</>", "{ }", "git", "npm", "=>", "&&"];
 
+const compareStacks = (currentSkills = [], matchedSkills = []) => {
+  const current = currentSkills.map((skill) => skill.trim()).filter(Boolean);
+  const matched = matchedSkills.map((skill) => skill.trim()).filter(Boolean);
+  const shared = current.filter((skill) =>
+    matched.some(
+      (matchSkill) => matchSkill.toLowerCase() === skill.toLowerCase(),
+    ),
+  );
+
+  return {
+    shared,
+    yours: current.filter(
+      (skill) =>
+        !shared.some(
+          (sharedSkill) => sharedSkill.toLowerCase() === skill.toLowerCase(),
+        ),
+    ),
+    theirs: matched.filter(
+      (skill) =>
+        !shared.some(
+          (sharedSkill) => sharedSkill.toLowerCase() === skill.toLowerCase(),
+        ),
+    ),
+  };
+};
+
 const MatchCelebration = ({ match, onClose }) => {
   const navigate = useNavigate();
   const matchedUser = match?.matchedUser;
+  const currentUser = useSelector((state) => state.user.data);
 
   if (!matchedUser) return null;
+
+  const stack = compareStacks(currentUser?.skills, matchedUser.skills);
+  const buildPrompt = stack.shared[0]
+    ? `Ship a small ${stack.shared[0]} tool together and split the first feature.`
+    : `Pair ${currentUser?.collaborationRoles?.[0] || "your"} skills with ${matchedUser.collaborationRoles?.[0] || "their"} skills for a tiny weekend build.`;
 
   const startConversation = () => {
     onClose();
@@ -73,12 +106,32 @@ const MatchCelebration = ({ match, onClose }) => {
           <p className="text-success">&gt; Ready to build together_</p>
         </div>
 
+        <div className="match-intelligence">
+          <p className="match-intelligence__label">STACK_DIFF</p>
+          {stack.shared.length > 0 && (
+            <p className="match-intelligence__shared">
+              + shared: {stack.shared.join(", ")}
+            </p>
+          )}
+          {stack.yours.length > 0 && <p>- yours: {stack.yours.join(", ")}</p>}
+          {stack.theirs.length > 0 && (
+            <p>+ theirs: {stack.theirs.join(", ")}</p>
+          )}
+          {!stack.shared.length &&
+            !stack.yours.length &&
+            !stack.theirs.length && <p>+ Add skills to unlock a stack diff.</p>}
+          <div className="match-intelligence__prompt">
+            <span>BUILD_PROMPT</span>
+            <p>{buildPrompt}</p>
+          </div>
+        </div>
+
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <button
             className="btn btn-primary grow rounded-full"
             onClick={startConversation}
           >
-            Start a conversation
+            Open channel
           </button>
           <button className="btn btn-ghost grow rounded-full" onClick={onClose}>
             Keep exploring

@@ -434,7 +434,7 @@ const Chat = () => {
               </div>
               {msg.senderId === fromUserId && (
                 <div className="chat-footer mt-1 flex items-center justify-end gap-2 text-xs opacity-60">
-                  <span>{msg.readAt ? "Seen" : "Delivered"}</span>
+                  <span>{msg.readAt ? "200 SEEN" : "ACK"}</span>
                   <button
                     type="button"
                     onClick={() => handleUnsendMessage(msg._id)}
