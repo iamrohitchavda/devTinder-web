@@ -215,6 +215,14 @@ const Chat = () => {
     event.preventDefault();
     if (!gifUrl.trim()) return;
 
+    try {
+      const url = new URL(gifUrl.trim());
+      if (!["http:", "https:"].includes(url.protocol)) throw new Error();
+    } catch {
+      setError("Paste a valid GIF URL.");
+      return;
+    }
+
     createSocketConnection().emit("sendMessage", {
       mediaUrl: gifUrl.trim(),
       receiverId: toUserId,
@@ -457,6 +465,7 @@ const Chat = () => {
             >
               <input
                 type="url"
+                maxLength={2048}
                 autoFocus
                 value={gifUrl}
                 onChange={(event) => setGifUrl(event.target.value)}
@@ -535,6 +544,7 @@ const Chat = () => {
             <input
               type="text"
               placeholder="Type your message..."
+              maxLength={2000}
               className="input input-bordered w-full rounded-full bg-base-200/50 focus:bg-base-100 focus:border-primary transition-all shadow-inner"
               value={newMessage}
               onChange={(event) => handleMessageChange(event.target.value)}

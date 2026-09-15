@@ -4,6 +4,10 @@ import { addUser } from "../../utils/userSlice";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../utils/constants";
+import {
+  validateLoginForm,
+  validateSignUpForm,
+} from "../../utils/formValidation";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -16,6 +20,13 @@ const Login = () => {
   const navigate = useNavigate();
 
   const handleLogin = async () => {
+    const validationError = validateLoginForm({ email, password });
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setError("");
     try {
       const res = await axios.post(
         API_BASE_URL + "/login",
@@ -41,6 +52,18 @@ const Login = () => {
   };
 
   const handleSignUp = async () => {
+    const validationError = validateSignUpForm({
+      firstName,
+      lastName,
+      email,
+      password,
+    });
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setError("");
     try {
       const res = await axios.post(
         API_BASE_URL + "/signup",
@@ -96,6 +119,7 @@ const Login = () => {
                   type="text"
                   className="input input-bordered w-full focus:input-primary transition-all rounded-xl"
                   placeholder="John"
+                  maxLength={30}
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                 />
@@ -108,6 +132,7 @@ const Login = () => {
                   type="text"
                   className="input input-bordered w-full focus:input-primary transition-all rounded-xl"
                   placeholder="Doe"
+                  maxLength={30}
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                 />
@@ -136,6 +161,7 @@ const Login = () => {
               type="password"
               className="input input-bordered w-full focus:input-primary transition-all rounded-xl"
               placeholder="••••••••"
+              minLength={isLoginForm ? undefined : 8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />

@@ -9,6 +9,7 @@ import {
   getProfileCompletion,
   PROFILE_PROMPTS,
 } from "../../utils/profileCompletion";
+import { validateProfileForm } from "../../utils/formValidation";
 
 const AVAILABILITY_OPTIONS = [
   "hackathon",
@@ -114,12 +115,30 @@ const EditProfile = ({ user }) => {
         .split(",")
         .map((skill) => skill.trim())
         .filter((skill) => skill);
-      const projectList = projects
+      const projectRows = projects
         .split("\n")
         .map((project) => project.split("|").map((value) => value.trim()))
-        .filter(([title, url]) => title && url)
-        .slice(0, 3)
-        .map(([title, url]) => ({ title, url }));
+        .filter((values) => values.some(Boolean));
+      const projectList = projectRows.map(([title, url]) => ({ title, url }));
+
+      const validationError = validateProfileForm({
+        firstName,
+        lastName,
+        age,
+        photoUrl,
+        bio,
+        skills: skillsArray,
+        githubUrl,
+        portfolioUrl,
+        projects: projectList,
+        collaborationRoles,
+        availability,
+        profilePrompts,
+      });
+      if (validationError) {
+        setError(validationError);
+        return;
+      }
 
       const res = await axios.patch(
         API_BASE_URL + "/profile/edit",
@@ -253,6 +272,7 @@ const EditProfile = ({ user }) => {
                 type="text"
                 className="input input-bordered w-full rounded-xl focus:border-primary transition-colors bg-base-200/30"
                 placeholder="John"
+                maxLength={30}
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
               />
@@ -268,6 +288,7 @@ const EditProfile = ({ user }) => {
                 type="text"
                 className="input input-bordered w-full rounded-xl focus:border-primary transition-colors bg-base-200/30"
                 placeholder="Doe"
+                maxLength={30}
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
               />
@@ -297,6 +318,7 @@ const EditProfile = ({ user }) => {
               <textarea
                 className="textarea textarea-bordered w-full rounded-xl focus:border-primary transition-colors bg-base-200/30 min-h-[100px] leading-relaxed"
                 placeholder="Tell us about your coding journey and interests..."
+                maxLength={500}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
               />
@@ -309,7 +331,8 @@ const EditProfile = ({ user }) => {
                 </span>
               </label>
               <input
-                type="text"
+                type="number"
+                min="1"
                 className="input input-bordered w-full rounded-xl focus:border-primary transition-colors bg-base-200/30"
                 placeholder="e.g. 24"
                 value={age}
