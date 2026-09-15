@@ -831,13 +831,13 @@ body {
   }
 }
 
-@media (min-width: 1024px) {
+/* Tablets and larger screens have enough horizontal space for the top nav.
+   Phones keep the more reachable bottom navigation. */
+@media (min-width: 768px) {
   .desktop-navigation {
     display: flex;
   }
-}
 
-@media (min-width: 768px) {
   .mobile-navigation {
     display: none;
   }

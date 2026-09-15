@@ -73,36 +73,11 @@ export const Navbar = () => {
                 tabIndex="-1"
                 className="menu menu-sm dropdown-content bg-base-100/95 backdrop-blur-lg rounded-2xl z-1 mt-4 w-52 p-3 shadow-2xl border border-base-200 gap-1"
               >
-                <li className="md:hidden pb-2 mb-2 border-b border-base-200">
+                <li className="pb-2 mb-2 border-b border-base-200">
                   <span className="font-semibold px-2">
                     Hi, {user.firstName}
                   </span>
                 </li>
-                <li>
-                  <Link
-                    to="/profile"
-                    className="justify-between hover:bg-base-200 rounded-lg py-2 transition-colors"
-                  >
-                    Profile
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/connections"
-                    className="hover:bg-base-200 rounded-lg py-2 transition-colors"
-                  >
-                    Connections
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/premium"
-                    className="hover:bg-base-200 rounded-lg py-2 transition-colors text-warning font-semibold"
-                  >
-                    Premium
-                  </Link>
-                </li>
-                <div className="divider my-0"></div>
                 <li>
                   <a
                     onClick={handleLogout}

@@ -62,6 +62,7 @@ const Chat = () => {
             text: msg.text,
             imageData: msg.imageData,
             mediaUrl: msg.mediaUrl,
+            deliveredAt: msg.deliveredAt,
             readAt: msg.readAt,
             createdAt: msg.createdAt,
           };
@@ -104,8 +105,23 @@ const Chat = () => {
             senderName,
           },
         ]);
+
+        if (senderId === toUserId) {
+          socket.emit("markMessageDelivered", {
+            messageId: _id,
+            receiverId: toUserId,
+          });
+        }
       },
     );
+
+    socket.on("messageDelivered", ({ messageId, deliveredAt }) => {
+      setMessages((prevMessages) =>
+        prevMessages.map((message) =>
+          message._id === messageId ? { ...message, deliveredAt } : message,
+        ),
+      );
+    });
 
     socket.on("messageUnsent", ({ messageId }) => {
       setMessages((prevMessages) =>
@@ -147,6 +163,7 @@ const Chat = () => {
       socket.emit("typingStop", { receiverId: toUserId });
       console.log("leaving chat component. cleaning listeners...");
       socket.off("messageReceived");
+      socket.off("messageDelivered");
       socket.off("messageUnsent");
       socket.off("typingStarted");
       socket.off("typingStopped");
@@ -442,7 +459,31 @@ const Chat = () => {
               </div>
               {msg.senderId === fromUserId && (
                 <div className="chat-footer mt-1 flex items-center justify-end gap-2 text-xs opacity-60">
-                  <span>{msg.readAt ? "200 SEEN" : "ACK"}</span>
+                  <span
+                    className={`inline-flex items-center tracking-[-0.18em] ${
+                      msg.readAt
+                        ? "text-info"
+                        : msg.deliveredAt
+                          ? "text-success"
+                          : "text-current"
+                    }`}
+                    title={
+                      msg.readAt
+                        ? "Seen"
+                        : msg.deliveredAt
+                          ? "Delivered"
+                          : "Sent"
+                    }
+                    aria-label={
+                      msg.readAt
+                        ? "Seen"
+                        : msg.deliveredAt
+                          ? "Delivered"
+                          : "Sent"
+                    }
+                  >
+                    {msg.readAt || msg.deliveredAt ? "✓✓" : "✓"}
+                  </span>
                   <button
                     type="button"
                     onClick={() => handleUnsendMessage(msg._id)}
