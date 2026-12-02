@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import axios from "axios";
 import { useDispatch } from "react-redux";
-import { API_BASE_URL } from "../../utils/constants";
+import { API_BASE_URL, DEFAULT_PROFILE_PHOTO } from "../../utils/constants";
 import { addUser } from "../../utils/userSlice";
 import UserCard from "../../components/UserCard";
 import { showToast } from "../../utils/toastSlice";
@@ -39,9 +39,14 @@ const EditProfile = ({ user }) => {
     firstName: user.firstName || "",
     lastName: user.lastName || "",
     photoUrl: user.photoUrl || "",
+    photoUrls: user.photoUrls || [],
     bio: user.bio || "",
     skills: user.skills?.join(", ") || "",
     age: user.age || "",
+    job: user.job || "",
+    location: user.location || "",
+    interests: user.interests?.join(", ") || "",
+    relationshipGoal: user.relationshipGoal || "",
     githubUrl: user.githubUrl || "",
     portfolioUrl: user.portfolioUrl || "",
     projects: formatProjects(user.projects),
@@ -53,9 +58,20 @@ const EditProfile = ({ user }) => {
   const [firstName, setFirstName] = useState(user.firstName || "");
   const [lastName, setLastName] = useState(user.lastName || "");
   const [photoUrl, setPhotoUrl] = useState(user.photoUrl || "");
+  const [photoUrls, setPhotoUrls] = useState(user.photoUrls || []);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [photoStatus, setPhotoStatus] = useState("");
+  const draggedPhoto = useRef(null);
   const [bio, setBio] = useState(user.bio || "");
   const [skills, setSkills] = useState(user.skills?.join(", ") || "");
   const [age, setAge] = useState(user.age || "");
+  const [job, setJob] = useState(user.job || "");
+  const [location, setLocation] = useState(user.location || "");
+  const [interests, setInterests] = useState(user.interests?.join(", ") || "");
+  const [relationshipGoal, setRelationshipGoal] = useState(
+    user.relationshipGoal || "",
+  );
   const [githubUrl, setGithubUrl] = useState(user.githubUrl || "");
   const [portfolioUrl, setPortfolioUrl] = useState(user.portfolioUrl || "");
   const [projects, setProjects] = useState(formatProjects(user.projects));
@@ -72,9 +88,14 @@ const EditProfile = ({ user }) => {
     firstName !== initialData.firstName ||
     lastName !== initialData.lastName ||
     photoUrl !== initialData.photoUrl ||
+    JSON.stringify(photoUrls) !== JSON.stringify(initialData.photoUrls) ||
     bio !== initialData.bio ||
     skills !== initialData.skills ||
     age !== initialData.age ||
+    job !== initialData.job ||
+    location !== initialData.location ||
+    interests !== initialData.interests ||
+    relationshipGoal !== initialData.relationshipGoal ||
     githubUrl !== initialData.githubUrl ||
     portfolioUrl !== initialData.portfolioUrl ||
     projects !== initialData.projects ||
@@ -107,7 +128,97 @@ const EditProfile = ({ user }) => {
     );
   };
 
+  // Photo changes save separately, so refreshing does not discard them.
+  const savePhotos = async (nextPhotos) => {
+    const nextMain = nextPhotos[0] || DEFAULT_PROFILE_PHOTO;
+    const response = await axios.patch(
+      `${API_BASE_URL}/profile/edit`,
+      { photoUrls: nextPhotos, photoUrl: nextMain },
+      { withCredentials: true },
+    );
+    setPhotoUrls(nextPhotos);
+    setPhotoUrl(nextMain);
+    setInitialData((previous) => ({
+      ...previous,
+      photoUrls: nextPhotos,
+      photoUrl: nextMain,
+    }));
+    dispatch(addUser(response.data.data));
+  };
+
+  const handlePhotoUpload = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || photoUrls.length >= 3 || uploadingPhoto || savingProfile)
+      return;
+    if (
+      !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(
+        file.type,
+      ) ||
+      file.size > 1500000
+    ) {
+      setError("Choose a JPEG, PNG, WebP or GIF up to 1.5 MB.");
+      return;
+    }
+    setUploadingPhoto(true);
+    setPhotoStatus("Uploading photo…");
+    setError("");
+    try {
+      const response = await axios.post(`${API_BASE_URL}/profile/image`, file, {
+        withCredentials: true,
+        headers: { "Content-Type": file.type },
+      });
+      setPhotoStatus("Saving photo to your profile…");
+      await savePhotos([...photoUrls, response.data.data.url]);
+      setPhotoStatus("Photo saved.");
+    } catch (err) {
+      setPhotoStatus("");
+      setError(
+        err.response?.data?.message ||
+          "Unable to save photo. Please try again.",
+      );
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const updatePhotos = async (nextPhotos) => {
+    if (uploadingPhoto || savingProfile) return;
+    setUploadingPhoto(true);
+    setPhotoStatus("Saving photo order…");
+    setError("");
+    try {
+      await savePhotos(nextPhotos);
+      setPhotoStatus("Photos saved.");
+    } catch (err) {
+      setPhotoStatus("");
+      setError(
+        err.response?.data?.message ||
+          "Unable to save photos. Please try again.",
+      );
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const movePhoto = (from, to) => {
+    if (
+      from === to ||
+      from < 0 ||
+      to < 0 ||
+      from >= photoUrls.length ||
+      to >= photoUrls.length
+    )
+      return;
+    const nextPhotos = [...photoUrls];
+    const [moved] = nextPhotos.splice(from, 1);
+    nextPhotos.splice(to, 0, moved);
+    updatePhotos(nextPhotos);
+  };
+
   const handleUpdate = async () => {
+    if (savingProfile || uploadingPhoto) return;
+    setSavingProfile(true);
     setError("");
 
     try {
@@ -121,10 +232,18 @@ const EditProfile = ({ user }) => {
         .filter((values) => values.some(Boolean));
       const projectList = projectRows.map(([title, url]) => ({ title, url }));
 
+      const interestList = interests
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
       const validationError = validateProfileForm({
         firstName,
         lastName,
         age,
+        job,
+        location,
+        interests: interestList,
+        relationshipGoal,
         photoUrl,
         bio,
         skills: skillsArray,
@@ -146,9 +265,14 @@ const EditProfile = ({ user }) => {
           firstName,
           lastName,
           photoUrl,
+          photoUrls,
           bio,
           skills: skillsArray,
-          age,
+          age: age === "" ? null : Number(age),
+          job: job.trim(),
+          location: location.trim(),
+          interests: interestList,
+          relationshipGoal,
           githubUrl,
           portfolioUrl,
           projects: projectList,
@@ -171,9 +295,14 @@ const EditProfile = ({ user }) => {
         firstName,
         lastName,
         photoUrl,
+        photoUrls,
         bio,
         skills,
         age,
+        job,
+        location,
+        interests,
+        relationshipGoal,
         githubUrl,
         portfolioUrl,
         projects,
@@ -196,6 +325,8 @@ const EditProfile = ({ user }) => {
       } else {
         setError("Something went wrong. Please try again later.");
       }
+    } finally {
+      setSavingProfile(false);
     }
   };
 
@@ -295,18 +426,115 @@ const EditProfile = ({ user }) => {
             </div>
 
             <div className="form-control w-full sm:col-span-2">
-              <label className="label py-1">
-                <span className="label-text font-semibold text-base-content/80">
-                  Profile Photo URL
+              <label className="label py-1" htmlFor="profile-photos">
+                <span className="label-text font-semibold">
+                  Profile photos ({photoUrls.length}/3)
                 </span>
               </label>
+              <p className="text-sm text-base-content/60 mb-3">
+                Add up to three photos, 1.5 MB each. Drag to reorder or use the
+                move buttons. The first is your main photo. Changes save
+                automatically.
+              </p>
+              <div className="flex flex-wrap gap-3 mb-3">
+                {photoUrls.map((url, index) => (
+                  <div
+                    key={url}
+                    className="relative"
+                    draggable={!uploadingPhoto && !savingProfile}
+                    onDragStart={() => {
+                      draggedPhoto.current = index;
+                    }}
+                    onDragEnd={() => {
+                      draggedPhoto.current = null;
+                    }}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      if (draggedPhoto.current !== null)
+                        movePhoto(draggedPhoto.current, index);
+                      draggedPhoto.current = null;
+                    }}
+                  >
+                    <img
+                      src={url}
+                      alt={`Profile photo ${index + 1}`}
+                      className="h-28 w-24 rounded-xl object-cover"
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-xs btn-circle absolute top-1 right-1"
+                      aria-label={`Remove photo ${index + 1}`}
+                      disabled={uploadingPhoto || savingProfile}
+                      onClick={() =>
+                        updatePhotos(
+                          photoUrls.filter(
+                            (_, photoIndex) => photoIndex !== index,
+                          ),
+                        )
+                      }
+                    >
+                      ×
+                    </button>
+                    {index === 0 && (
+                      <span className="badge badge-primary badge-sm absolute bottom-1 left-1">
+                        Main
+                      </span>
+                    )}
+                    <div className="mt-1 flex justify-center gap-1">
+                      <button
+                        type="button"
+                        className="btn btn-xs"
+                        aria-label={`Move photo ${index + 1} left`}
+                        disabled={
+                          uploadingPhoto || savingProfile || index === 0
+                        }
+                        onClick={() => movePhoto(index, index - 1)}
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-xs"
+                        aria-label={`Move photo ${index + 1} right`}
+                        disabled={
+                          uploadingPhoto ||
+                          savingProfile ||
+                          index === photoUrls.length - 1
+                        }
+                        onClick={() => movePhoto(index, index + 1)}
+                      >
+                        →
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
               <input
-                type="url"
-                className="input input-bordered w-full rounded-xl focus:border-primary transition-colors bg-base-200/30"
-                placeholder="https://example.com/avatar.jpg"
-                value={photoUrl}
-                onChange={(e) => setPhotoUrl(e.target.value)}
+                id="profile-photos"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="file-input file-input-bordered w-full"
+                onChange={handlePhotoUpload}
+                disabled={
+                  uploadingPhoto || savingProfile || photoUrls.length >= 3
+                }
               />
+              {photoStatus && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="mt-3 flex items-center gap-2 text-sm"
+                >
+                  {uploadingPhoto && (
+                    <span
+                      className="loading loading-spinner loading-sm"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {photoStatus}
+                </div>
+              )}
             </div>
 
             <div className="form-control w-full sm:col-span-2">
@@ -333,11 +561,73 @@ const EditProfile = ({ user }) => {
               <input
                 type="number"
                 min="1"
+                max="120"
+                step="1"
                 className="input input-bordered w-full rounded-xl focus:border-primary transition-colors bg-base-200/30"
                 placeholder="e.g. 24"
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
               />
+            </div>
+
+            <div className="form-control w-full">
+              <label className="label" htmlFor="profile-job">
+                Job or role
+              </label>
+              <input
+                id="profile-job"
+                className="input input-bordered w-full rounded-xl"
+                value={job}
+                maxLength={80}
+                onChange={(event) => setJob(event.target.value)}
+                placeholder="e.g. Software engineer"
+              />
+            </div>
+            <div className="form-control w-full">
+              <label className="label" htmlFor="profile-location">
+                Location
+              </label>
+              <input
+                id="profile-location"
+                className="input input-bordered w-full rounded-xl"
+                value={location}
+                maxLength={100}
+                onChange={(event) => setLocation(event.target.value)}
+                placeholder="e.g. Ahmedabad, India"
+              />
+            </div>
+            <div className="form-control w-full">
+              <label className="label" htmlFor="profile-goal">
+                Looking for
+              </label>
+              <select
+                id="profile-goal"
+                className="select select-bordered w-full rounded-xl"
+                value={relationshipGoal}
+                onChange={(event) => setRelationshipGoal(event.target.value)}
+              >
+                <option value="">Prefer not to say</option>
+                <option value="friendship">Friendship</option>
+                <option value="collaboration">Collaboration</option>
+                <option value="dating">Dating</option>
+                <option value="long-term">Long-term relationship</option>
+                <option value="not-sure">Still figuring it out</option>
+              </select>
+            </div>
+            <div className="form-control w-full sm:col-span-2">
+              <label className="label" htmlFor="profile-interests">
+                Interests
+              </label>
+              <input
+                id="profile-interests"
+                className="input input-bordered w-full rounded-xl"
+                value={interests}
+                onChange={(event) => setInterests(event.target.value)}
+                placeholder="e.g. Hiking, gaming, music"
+              />
+              <span className="mt-1 text-xs text-base-content/60">
+                Separate with commas. Up to 10 interests, 40 characters each.
+              </span>
             </div>
 
             <div className="form-control w-full">
@@ -456,7 +746,7 @@ const EditProfile = ({ user }) => {
             <div className="form-control w-full sm:col-span-2">
               <label className="label py-1">
                 <span className="label-text font-semibold text-base-content/80">
-                  Build notes — answer all three
+                  Profile prompts — answer up to three
                 </span>
               </label>
               <div className="prompt-editor">
@@ -569,7 +859,7 @@ const EditProfile = ({ user }) => {
                   : ""
               }`}
               onClick={handleUpdate}
-              disabled={!isChanged}
+              disabled={!isChanged || uploadingPhoto || savingProfile}
             >
               Save Profile
             </button>

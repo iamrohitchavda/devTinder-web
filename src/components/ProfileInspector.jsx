@@ -2,6 +2,14 @@ import { useEffect } from "react";
 import { DEFAULT_PROFILE_PHOTO } from "../utils/constants";
 import { PROFILE_PROMPTS } from "../utils/profileCompletion";
 
+const GOAL_LABELS = {
+  friendship: "Friendship",
+  collaboration: "Collaboration",
+  dating: "Dating",
+  "long-term": "Long-term relationship",
+  "not-sure": "Still figuring it out",
+};
+
 const ProfileInspector = ({ user, onClose }) => {
   useEffect(() => {
     const closeOnEscape = (event) => event.key === "Escape" && onClose();
@@ -58,6 +66,21 @@ const ProfileInspector = ({ user, onClose }) => {
         </div>
 
         <div className="profile-inspector__content">
+          {user.photoUrls?.length > 1 && (
+            <div
+              className="flex gap-3 overflow-x-auto"
+              aria-label="Profile photos"
+            >
+              {user.photoUrls.slice(1).map((url, index) => (
+                <img
+                  key={url}
+                  src={url}
+                  alt={`${user.firstName}'s photo ${index + 2}`}
+                  className="h-44 w-36 shrink-0 rounded-xl object-cover"
+                />
+              ))}
+            </div>
+          )}
           {(user.age || user.gender || user.availability?.length > 0) && (
             <div className="profile-inspector__facts">
               {user.age && <span>{user.age} years</span>}
@@ -65,6 +88,27 @@ const ProfileInspector = ({ user, onClose }) => {
               {user.availability?.map((option) => (
                 <span key={option}>open:{option}</span>
               ))}
+            </div>
+          )}
+
+          {(user.job || user.location || user.relationshipGoal) && (
+            <div className="profile-inspector__section">
+              <span>ABOUT</span>
+              {user.job && <p>💼 {user.job}</p>}
+              {user.location && <p>📍 {user.location}</p>}
+              {user.relationshipGoal && (
+                <p>Looking for: {GOAL_LABELS[user.relationshipGoal]}</p>
+              )}
+            </div>
+          )}
+          {user.interests?.length > 0 && (
+            <div className="profile-inspector__section">
+              <span>INTERESTS</span>
+              <div className="profile-inspector__chips">
+                {user.interests.map((interest) => (
+                  <b key={interest}>{interest}</b>
+                ))}
+              </div>
             </div>
           )}
 
@@ -83,7 +127,7 @@ const ProfileInspector = ({ user, onClose }) => {
 
           {prompts.size > 0 && (
             <div className="profile-inspector__section">
-              <span>BUILD_NOTES</span>
+              <span>PROFILE PROMPTS</span>
               <div className="profile-prompts">
                 {PROFILE_PROMPTS.filter(({ id }) => prompts.has(id)).map(
                   ({ id, question }) => (

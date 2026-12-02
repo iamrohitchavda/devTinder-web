@@ -23,6 +23,16 @@ const Chat = () => {
   const [isPartnerTyping, setIsPartnerTyping] = useState(false);
   const [isGifComposerOpen, setIsGifComposerOpen] = useState(false);
   const [gifUrl, setGifUrl] = useState("");
+  const [photo, setPhoto] = useState(null);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    if (!photo) return;
+    const url = URL.createObjectURL(photo);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+  const [photoPreview, setPhotoPreview] = useState("");
 
   const fromUserId = user?.data?._id;
   const receiverName = partner
@@ -60,7 +70,6 @@ const Chat = () => {
               ? `${msg.senderId.firstName} ${msg.senderId.lastName}`
               : "Unknown",
             text: msg.text,
-            imageData: msg.imageData,
             mediaUrl: msg.mediaUrl,
             deliveredAt: msg.deliveredAt,
             readAt: msg.readAt,
@@ -85,7 +94,6 @@ const Chat = () => {
       ({
         _id,
         text,
-        imageData,
         mediaUrl,
         senderId,
         receiverId,
@@ -97,7 +105,6 @@ const Chat = () => {
           {
             _id,
             text,
-            imageData,
             mediaUrl,
             senderId,
             receiverId,
@@ -253,20 +260,46 @@ const Chat = () => {
     event.target.value = "";
 
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 1500000) {
-      setError("Choose an image smaller than 1.5 MB.");
+    if (
+      !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(
+        file.type,
+      ) ||
+      file.size > 1500000
+    ) {
+      setError("Choose a JPEG, PNG, WebP or GIF up to 1.5 MB.");
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
+    setError(null);
+    setPhoto(file);
+  };
+
+  const handleSendPhoto = async () => {
+    if (!photo || uploading) return;
+    setUploading(true);
+    try {
+      const response = await axios.post(
+        `${API_BASE_URL}/chat/${toUserId}/image`,
+        photo,
+        {
+          withCredentials: true,
+          headers: { "Content-Type": photo.type },
+        },
+      );
       createSocketConnection().emit("sendMessage", {
-        imageData: reader.result,
+        mediaUrl: response.data.data.url,
         receiverId: toUserId,
       });
+      setPhoto(null);
       setError(null);
-    };
-    reader.readAsDataURL(file);
+    } catch (error) {
+      setError(
+        error.response?.data?.message ||
+          "Unable to upload image. Please try again.",
+      );
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleClearChat = async () => {
@@ -448,9 +481,9 @@ const Chat = () => {
                     : "bg-base-100 text-base-content border border-base-200"
                 }`}
               >
-                {(msg.imageData || msg.mediaUrl) && (
+                {msg.mediaUrl && (
                   <img
-                    src={msg.imageData || msg.mediaUrl}
+                    src={msg.mediaUrl}
                     alt="Shared in chat"
                     className="mb-2 max-h-72 max-w-full rounded-xl object-cover"
                   />
@@ -499,6 +532,33 @@ const Chat = () => {
 
         {/* Message Input Compositor */}
         <div className="relative bg-base-100 p-4 border-t border-base-200 shadow-[0_-4px_6px_-1px_rgb(0,0,0,0.05)] shrink-0 z-10 flex items-center justify-center min-h-[76px]">
+          {photo && (
+            <div className="absolute bottom-full left-4 mb-2 rounded-2xl border border-base-300 bg-base-100 p-3 shadow-xl">
+              <img
+                src={photoPreview}
+                alt="Selected image preview"
+                className="max-h-40 max-w-48 rounded-lg object-contain"
+              />
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={uploading}
+                  onClick={() => setPhoto(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  disabled={uploading}
+                  onClick={handleSendPhoto}
+                >
+                  {uploading ? "Uploading..." : "Send photo"}
+                </button>
+              </div>
+            </div>
+          )}
           {isGifComposerOpen && (
             <form
               onSubmit={handleSendGif}

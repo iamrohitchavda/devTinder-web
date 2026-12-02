@@ -45,6 +45,10 @@ export const validateProfileForm = ({
   firstName,
   lastName,
   age,
+  job,
+  location,
+  interests,
+  relationshipGoal,
   photoUrl,
   bio,
   skills,
@@ -61,9 +65,35 @@ export const validateProfileForm = ({
   if (firstName.length > 30 || lastName.length > 30) {
     return "Names must be 30 characters or fewer.";
   }
-  if (age && (!Number.isInteger(Number(age)) || Number(age) < 1)) {
-    return "Age must be a whole number.";
+  if (
+    age &&
+    (!Number.isInteger(Number(age)) || Number(age) < 1 || Number(age) > 120)
+  ) {
+    return "Age must be a whole number between 1 and 120.";
   }
+  if (job.length > 80) return "Job must be 80 characters or fewer.";
+  if (location.length > 100) return "Location must be 100 characters or fewer.";
+  if (
+    interests.length > 10 ||
+    interests.some((interest) => interest.length > 40)
+  )
+    return "Add up to 10 interests, each 40 characters or fewer.";
+  if (
+    new Set(interests.map((interest) => interest.toLowerCase())).size !==
+    interests.length
+  )
+    return "Interests must be unique.";
+  if (
+    ![
+      "",
+      "friendship",
+      "collaboration",
+      "dating",
+      "long-term",
+      "not-sure",
+    ].includes(relationshipGoal)
+  )
+    return "Choose a valid relationship goal.";
   if (photoUrl && !isValidUrl(photoUrl))
     return "Enter a valid profile photo URL.";
   if (bio.length > 500) return "Bio must be 500 characters or fewer.";
@@ -82,6 +112,7 @@ export const validateProfileForm = ({
   if (collaborationRoles.length > 3)
     return "Choose up to 3 collaboration roles.";
   if (availability.length > 4) return "Choose up to 4 availability options.";
+  if (profilePrompts.length > 3) return "Answer up to 3 profile prompts.";
   if (profilePrompts.some(({ answer }) => answer.length > 180)) {
     return "Each build note must be 180 characters or fewer.";
   }

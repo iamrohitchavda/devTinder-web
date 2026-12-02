@@ -5,6 +5,7 @@ export const PROFILE_PROMPTS = [
   },
   { id: "debug", question: "My favourite debugging ritual is..." },
   { id: "learn", question: "A technology I am learning next is..." },
+  { id: "weekend", question: "What’s your ideal weekend?" },
 ];
 
 export const getProfileCompletion = (profile = {}) => {
@@ -21,10 +22,10 @@ export const getProfileCompletion = (profile = {}) => {
       complete: profile.availability?.length > 0,
     },
     {
-      label: "Answer the three prompts",
+      label: "Answer three prompts",
       complete:
-        profile.profilePrompts?.filter(({ answer }) => answer?.trim())
-          .length === 3,
+        profile.profilePrompts?.filter(({ answer }) => answer?.trim()).length >=
+        3,
     },
   ];
 
