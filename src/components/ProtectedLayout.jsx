@@ -43,18 +43,11 @@ const ProtectedLayout = () => {
     fetchUser();
   }, [dispatch, navigate, userData]);
 
-  // Globally track online status when user is logged in
-  useEffect(() => {
-    if (userData) {
-      const socket = createSocketConnection();
-      socket.emit("goOnline");
-    }
-  }, [userData]);
-
   useEffect(() => {
     if (!userData) return;
 
     const socket = createSocketConnection();
+    socket.emit("goOnline");
     const handleMatchCreated = (matchData) => dispatch(showMatch(matchData));
     socket.on("match-created", handleMatchCreated);
 
