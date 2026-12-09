@@ -32,6 +32,10 @@ const Premium = () => {
             Preview the planned membership benefits. Payments are not available
             yet.
           </p>
+          <p className="mt-3 text-base-content/70">
+            Gold includes 3 undos a day and Platinum includes 10. Both include
+            previous matches. Paid add-ons and subscriptions are coming soon.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-8 items-stretch pt-4">
@@ -134,7 +138,7 @@ const Premium = () => {
                 </li>
                 <li className="flex items-start gap-3">
                   <CheckIcon className="text-yellow-500 mt-0.5 shrink-0" />
-                  <span>Priority visibility in matching queue</span>
+                  <span>3 swipe undos per day and previous matches</span>
                 </li>
               </ul>
               <div className="card-actions justify-center mt-auto pt-6">
@@ -175,7 +179,7 @@ const Premium = () => {
                 </li>
                 <li className="flex items-start gap-3">
                   <CheckIcon className="text-purple-500 mt-0.5 shrink-0" />
-                  <span>Unlimited Super Likes & Rewinds</span>
+                  <span>10 swipe undos per day</span>
                 </li>
                 <li className="flex items-start gap-3">
                   <CheckIcon className="text-purple-500 mt-0.5 shrink-0" />

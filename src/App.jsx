@@ -11,6 +11,7 @@ import Error404 from "./components/Error404";
 import Connections from "./features/connections/Connections";
 import Premium from "./features/premium/Premium";
 import Chat from "./features/chat/Chat";
+import FormerMatches from "./features/connections/FormerMatches";
 
 function App() {
   return (
@@ -27,6 +28,7 @@ function App() {
               <Route path="profile" element={<Profile />} />
               <Route path="profile/edit" element={<ProfileSettings />} />
               <Route path="connections" element={<Connections />} />
+              <Route path="matches/history" element={<FormerMatches />} />
               <Route path="premium" element={<Premium />} />
               <Route path="chat/:toUserId" element={<Chat />} />
             </Route>

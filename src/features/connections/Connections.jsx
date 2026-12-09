@@ -42,6 +42,27 @@ const Connections = () => {
     fetchConnections();
   }, [connections.length, dispatch]);
 
+  const unmatch = async (connection) => {
+    if (
+      !window.confirm(
+        `Unmatch ${connection.firstName}? You will no longer be able to chat.`,
+      )
+    )
+      return;
+    try {
+      await axios.delete(`${API_BASE_URL}/user/connections/${connection._id}`, {
+        withCredentials: true,
+      });
+      dispatch(
+        addConnections(
+          connections.filter((item) => item._id !== connection._id),
+        ),
+      );
+    } catch (error) {
+      dispatch(setError(error.response?.data?.message || "Unable to unmatch."));
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
@@ -201,6 +222,13 @@ const Connections = () => {
                 </div>
               )}
 
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm mt-3 text-error"
+                onClick={() => unmatch(connection)}
+              >
+                Unmatch
+              </button>
               <Link
                 to={`/chat/${connection._id}`}
                 state={{ receiver: connection }}
