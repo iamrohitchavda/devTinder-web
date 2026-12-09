@@ -1,43 +1,33 @@
+import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
-import { API_BASE_URL } from "../utils/constants";
-import { useDispatch } from "react-redux";
-import { removeUser } from "../utils/userSlice";
-import { removeFeed } from "../utils/feedSlice";
-import { removeConnections } from "../utils/connectionSlice";
-import { hideToast } from "../utils/toastSlice";
-import { createSocketConnection } from "../utils/socket";
 import { DesktopNavigation } from "./AppNavigation";
 
-export const Navbar = () => {
-  const { data: user } = useSelector((state) => state.user);
-  const dispatch = useDispatch();
+export const Navbar = ({ radius, setRadius }) => {
+  const user = useSelector((state) => state.user.data);
+  const [open, setOpen] = useState(false);
+  const filterRef = useRef(null);
   const navigate = useNavigate();
-
-  const handleLogout = async () => {
-    try {
-      await axios.post(API_BASE_URL + "/logout", {}, { withCredentials: true });
-
-      const socket = createSocketConnection();
-      socket.disconnect();
-    } catch (error) {
-      console.error("Error during logout:", error);
-    } finally {
-      dispatch(removeUser());
-      dispatch(removeFeed());
-      dispatch(removeConnections());
-      dispatch(hideToast());
-      navigate("/login");
-    }
-  };
-
+  useEffect(() => {
+    const close = (event) => {
+      if (!filterRef.current?.contains(event.target)) setOpen(false);
+    };
+    const escape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
   return (
-    <div className="navbar glass-nav sticky top-0 z-50 transition-all duration-300 px-2 sm:px-6 shadow-sm animate-fade-in text-base-content">
+    <div className="navbar glass-nav sticky top-0 z-50 px-2 sm:px-6 shadow-sm text-base-content">
       <div className="flex-1">
         <Link
           to={user ? "/" : "/login"}
-          className="btn btn-ghost text-xl font-extrabold tracking-[-0.06em] hover:scale-[1.02] transition-transform text-base-content"
+          className="btn btn-ghost text-xl font-extrabold tracking-[-0.06em]"
         >
           DevTinder<span className="text-primary">·</span>
         </Link>
@@ -45,48 +35,68 @@ export const Navbar = () => {
       {user && (
         <>
           <DesktopNavigation />
-          <div className="flex-1 flex justify-end items-center gap-2">
-            <h3 className="hidden md:block font-medium text-base-content/80 mr-4">
-              Welcome,{" "}
-              <span className="font-bold text-base-content">
-                {user.firstName}
-              </span>
-            </h3>
-            <div className="dropdown dropdown-end">
-              <div
-                tabIndex={0}
-                role="button"
-                className="btn btn-ghost btn-circle avatar hover:scale-110 transition-transform ring-2 ring-primary/20 hover:ring-primary/60"
+          <div className="flex-1 flex justify-end">
+            <div className="filter-anchor" ref={filterRef}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-circle"
+                aria-label="Discovery filters"
+                aria-expanded={open}
+                aria-controls="discovery-filters"
+                onClick={() => setOpen(!open)}
               >
-                <div className="w-10 rounded-full">
-                  <img
-                    alt="User avatar"
-                    src={
-                      user.photoUrl ||
-                      "https://images.unsplash.com/vector-1742875355318-00d715aec3e8?q=80&w=1760&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                    }
-                    className="object-cover"
-                  />
+                <svg
+                  width="23"
+                  height="23"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 7h10m4 0h2M4 17h2m4 0h10" />
+                  <circle cx="16" cy="7" r="2" />
+                  <circle cx="8" cy="17" r="2" />
+                </svg>
+              </button>
+              {open && (
+                <div id="discovery-filters" className="filter-popover">
+                  <fieldset aria-label="Discovery distance">
+                    <div className="distance-filter__heading">
+                      <div>
+                        <p className="distance-filter__title">
+                          Discovery distance
+                        </p>
+                        <p>From your current location</p>
+                      </div>
+                      <span className="distance-filter__value">
+                        {radius} <small>km</small>
+                      </span>
+                    </div>
+                    <div className="distance-filter__options">
+                      {[10, 25, 50, 100, 250, 500].map((distance) => (
+                        <label
+                          key={distance}
+                          className={`distance-filter__option ${radius === String(distance) ? "distance-filter__option--active" : ""}`}
+                        >
+                          <input
+                            type="radio"
+                            name="discovery-radius"
+                            value={distance}
+                            checked={radius === String(distance)}
+                            onChange={(event) => {
+                              setRadius(event.target.value);
+                              navigate("/");
+                            }}
+                          />
+                          <span>{distance} km</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                 </div>
-              </div>
-              <ul
-                tabIndex="-1"
-                className="menu menu-sm dropdown-content bg-base-100/95 backdrop-blur-lg rounded-2xl z-1 mt-4 w-52 p-3 shadow-2xl border border-base-200 gap-1"
-              >
-                <li className="pb-2 mb-2 border-b border-base-200">
-                  <span className="font-semibold px-2">
-                    Hi, {user.firstName}
-                  </span>
-                </li>
-                <li>
-                  <a
-                    onClick={handleLogout}
-                    className="hover:bg-error/10 hover:text-error rounded-lg py-2 transition-colors font-medium"
-                  >
-                    Logout
-                  </a>
-                </li>
-              </ul>
+              )}
             </div>
           </div>
         </>

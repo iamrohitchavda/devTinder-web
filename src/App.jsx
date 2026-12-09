@@ -3,6 +3,7 @@ import ProtectedLayout from "./components/ProtectedLayout";
 import PublicLayout from "./components/PublicLayout";
 import Login from "./features/auth/Login";
 import Profile from "./features/profile/Profile";
+import ProfileSettings from "./features/profile/ProfileSettings";
 import Feed from "./features/feed/Feed";
 import { Provider } from "react-redux";
 import appStore from "./utils/appStore";
@@ -24,6 +25,7 @@ function App() {
             <Route path="/" element={<ProtectedLayout />}>
               <Route index element={<Feed />} />
               <Route path="profile" element={<Profile />} />
+              <Route path="profile/edit" element={<ProfileSettings />} />
               <Route path="connections" element={<Connections />} />
               <Route path="premium" element={<Premium />} />
               <Route path="chat/:toUserId" element={<Chat />} />

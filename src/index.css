@@ -158,7 +158,7 @@ body {
   bottom: max(0.75rem, env(safe-area-inset-bottom));
   left: 0.85rem;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.2rem;
   border: 1px solid rgb(255 255 255 / 0.11);
   border-radius: 1.25rem;
@@ -1109,4 +1109,275 @@ body {
   .dev-footer__node {
     animation: none;
   }
+}
+
+.distance-filter {
+  width: min(100%, 24rem);
+  margin: 0 auto 1.5rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 1rem;
+  padding: 1rem;
+  background: color-mix(in oklab, var(--color-base-200) 72%, transparent);
+}
+.distance-filter__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+.distance-filter__heading .distance-filter__title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-base-content);
+  margin: 0;
+}
+.distance-filter__heading p:not(.distance-filter__title) {
+  margin-top: 0.2rem;
+  color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
+  font-size: 0.75rem;
+}
+.distance-filter__value {
+  color: #c3bcff;
+  font-size: 1.4rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.distance-filter__value small {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.distance-filter__options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.distance-filter__option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 0.65rem;
+  color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.distance-filter__option input {
+  position: absolute;
+  opacity: 0;
+}
+.distance-filter__option:has(input:focus-visible) {
+  outline: 2px solid #c3bcff;
+  outline-offset: 2px;
+}
+.distance-filter__option--active {
+  border-color: #9b91ff;
+  background: rgb(139 124 255 / 0.2);
+  color: #eeeaff;
+}
+
+.desktop-navigation__profile,
+.mobile-navigation__profile {
+  position: relative;
+  min-width: 0;
+}
+.desktop-navigation__profile > button,
+.mobile-navigation__profile > button {
+  width: 100%;
+}
+.navigation-avatar {
+  width: 1.3rem;
+  height: 1.3rem;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.profile-menu {
+  position: absolute;
+  z-index: 90;
+  left: 0;
+  top: calc(100% + 0.75rem);
+  width: 16rem;
+  padding: 0.5rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 1rem;
+  background: var(--color-base-200);
+  box-shadow: 0 18px 44px rgb(0 0 0 / 0.35);
+}
+.profile-menu__link {
+  display: block;
+  width: 100%;
+  padding: 0.7rem 0.75rem;
+  border-radius: 0.65rem;
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.profile-menu__link:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+.profile-menu__logout {
+  color: #ff999f;
+}
+@media (max-width: 767px) {
+  .profile-menu {
+    top: auto;
+    bottom: calc(100% + 0.8rem);
+  }
+}
+.filter-anchor {
+  position: relative;
+}
+.filter-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.75rem);
+  z-index: 90;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 1rem;
+  background: var(--color-base-200);
+  box-shadow: 0 18px 44px rgb(0 0 0 / 0.35);
+}
+.profile-overview {
+  width: min(100% - 2rem, 46rem);
+  margin: 3rem auto 7rem;
+}
+.profile-overview__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.profile-overview__top h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 750;
+  line-height: 1.1;
+}
+.profile-overview__top p:not(.profile-overview__eyebrow) {
+  margin-top: 0.5rem;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+.profile-overview__eyebrow {
+  color: #bdb6ff;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+.profile-overview__settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 0.8rem;
+  padding: 0.65rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+.profile-overview__settings svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.profile-overview__identity {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+}
+.profile-overview__identity img {
+  width: 5rem;
+  height: 5rem;
+  object-fit: cover;
+  border-radius: 1rem;
+}
+.profile-overview__identity h2 {
+  font-size: 1.4rem;
+  font-weight: 750;
+}
+.profile-overview__identity p {
+  margin-top: 0.25rem;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+.profile-overview__photos {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.profile-overview__photos img {
+  height: 8rem;
+  width: 7rem;
+  border-radius: 0.8rem;
+  object-fit: cover;
+}
+.profile-overview__body {
+  display: grid;
+  gap: 1.5rem;
+  padding-top: 1.5rem;
+}
+.profile-overview__section h3 {
+  font-size: 0.8rem;
+  font-weight: 750;
+  margin-bottom: 0.55rem;
+}
+.profile-overview__section p {
+  color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+  line-height: 1.6;
+}
+.profile-overview__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.profile-overview__chips span {
+  border: 1px solid rgb(255 255 255 / 0.13);
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+}
+.profile-overview__prompt + .profile-overview__prompt {
+  margin-top: 1rem;
+}
+.profile-overview__prompt span {
+  color: #bdb6ff;
+  font-size: 0.8rem;
+}
+.profile-overview__body > a {
+  justify-self: start;
+}
+
+.profile-overview__plan {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid rgb(139 124 255 / 0.3);
+  border-radius: 1rem;
+  background: rgb(139 124 255 / 0.08);
+}
+.profile-overview__plan span {
+  display: block;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  font-size: 0.75rem;
+}
+.profile-overview__plan strong {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 1.1rem;
+}
+.profile-overview__plan p {
+  margin-top: 0.3rem;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  font-size: 0.8rem;
+}
+.profile-overview__bio {
+  color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+  line-height: 1.6;
 }

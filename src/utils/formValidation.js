@@ -46,7 +46,7 @@ export const validateProfileForm = ({
   lastName,
   age,
   job,
-  location,
+  location = "",
   interests,
   relationshipGoal,
   photoUrl,

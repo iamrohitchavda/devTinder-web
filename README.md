@@ -164,3 +164,9 @@ Router=/profile => Profile
     - Homework: Limit messages when fetching from DB
     - Project Ideas: Tic tac toe game
     - Project Idea 2 : Chess
+
+## Location-based discovery
+
+Set `GOOGLE_GEOCODING_API_KEY` in the backend environment. For no-billing local testing, use a Google Maps Demo Key that supports Geocoding API v4. Demo keys have daily limits and are for prototyping only. Restart the backend after updating its environment.
+
+Signup requires browser location permission. The app checks location while open and when returning to the app. A new city and area are saved after moving at least 5 km; other users see only the city. Nearby discovery defaults to a 50 km radius and supports 10–500 km. Ensure the MongoDB `geoLocation` 2dsphere index is created in production. Browser location requires HTTPS or localhost.

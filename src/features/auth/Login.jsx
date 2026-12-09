@@ -1,5 +1,6 @@
 import { useState } from "react";
 import axios from "axios";
+import { getCurrentLocation } from "../../utils/currentLocation";
 import { addUser } from "../../utils/userSlice";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -12,9 +13,11 @@ import {
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [error, setError] = useState("");
+  const [signingUp, setSigningUp] = useState(false);
   const [isLoginForm, setIsLoginForm] = useState(true);
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -64,7 +67,9 @@ const Login = () => {
     }
 
     setError("");
+    setSigningUp(true);
     try {
+      const currentLocation = await getCurrentLocation();
       const res = await axios.post(
         API_BASE_URL + "/signup",
         {
@@ -72,21 +77,24 @@ const Login = () => {
           lastName,
           email,
           password,
+          ...currentLocation,
         },
         { withCredentials: true },
       );
       dispatch(addUser(res.data.data));
-      navigate("/profile");
+      navigate("/");
     } catch (err) {
       if (err.response?.data) {
         setError(
           err.response.data.message || "Sign up failed. Please try again.",
         );
-        setEmail("");
-        setPassword("");
       } else {
-        setError("Something went wrong. Please try again later.");
+        setError(
+          err.message || "Something went wrong. Please try again later.",
+        );
       }
+    } finally {
+      setSigningUp(false);
     }
   };
 
@@ -157,16 +165,48 @@ const Login = () => {
             <label className="text-sm font-semibold text-base-content/80 ml-1">
               Password
             </label>
-            <input
-              type="password"
-              className="input input-bordered w-full focus:input-primary transition-all rounded-xl"
-              placeholder="••••••••"
-              minLength={isLoginForm ? undefined : 8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                className="input input-bordered w-full focus:input-primary transition-all rounded-xl pr-12"
+                placeholder="••••••••"
+                minLength={isLoginForm ? undefined : 8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                className="absolute inset-y-0 right-1 px-3 text-base-content/70 hover:text-base-content"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                  {showPassword && <path d="M4 4l16 16" />}
+                </svg>
+              </button>
+            </div>
           </div>
 
+          {!isLoginForm && (
+            <p className="text-sm text-base-content/70">
+              Location access is required to find nearby developers. We store
+              your current location and area for matching; other users see only
+              your city. Your location updates when you move.
+            </p>
+          )}
           {error && (
             <div className="bg-error/10 text-error text-sm p-3 rounded-xl border border-error/20 font-medium">
               {error}
@@ -176,8 +216,13 @@ const Login = () => {
           <button
             className="btn btn-primary w-full mt-4 rounded-full shadow-lg hover:shadow-primary/30 transition-shadow font-bold text-base"
             onClick={isLoginForm ? handleLogin : handleSignUp}
+            disabled={signingUp}
           >
-            {isLoginForm ? "Sign In" : "Create Account"}
+            {signingUp
+              ? "Getting your location…"
+              : isLoginForm
+                ? "Sign In"
+                : "Create Account"}
           </button>
 
           <div className="divider text-base-content/40 text-sm mt-4">OR</div>

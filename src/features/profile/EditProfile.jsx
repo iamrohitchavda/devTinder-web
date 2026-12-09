@@ -44,7 +44,6 @@ const EditProfile = ({ user }) => {
     skills: user.skills?.join(", ") || "",
     age: user.age || "",
     job: user.job || "",
-    location: user.location || "",
     interests: user.interests?.join(", ") || "",
     relationshipGoal: user.relationshipGoal || "",
     githubUrl: user.githubUrl || "",
@@ -67,7 +66,6 @@ const EditProfile = ({ user }) => {
   const [skills, setSkills] = useState(user.skills?.join(", ") || "");
   const [age, setAge] = useState(user.age || "");
   const [job, setJob] = useState(user.job || "");
-  const [location, setLocation] = useState(user.location || "");
   const [interests, setInterests] = useState(user.interests?.join(", ") || "");
   const [relationshipGoal, setRelationshipGoal] = useState(
     user.relationshipGoal || "",
@@ -93,7 +91,6 @@ const EditProfile = ({ user }) => {
     skills !== initialData.skills ||
     age !== initialData.age ||
     job !== initialData.job ||
-    location !== initialData.location ||
     interests !== initialData.interests ||
     relationshipGoal !== initialData.relationshipGoal ||
     githubUrl !== initialData.githubUrl ||
@@ -241,7 +238,6 @@ const EditProfile = ({ user }) => {
         lastName,
         age,
         job,
-        location,
         interests: interestList,
         relationshipGoal,
         photoUrl,
@@ -270,7 +266,6 @@ const EditProfile = ({ user }) => {
           skills: skillsArray,
           age: age === "" ? null : Number(age),
           job: job.trim(),
-          location: location.trim(),
           interests: interestList,
           relationshipGoal,
           githubUrl,
@@ -300,7 +295,6 @@ const EditProfile = ({ user }) => {
         skills,
         age,
         job,
-        location,
         interests,
         relationshipGoal,
         githubUrl,
@@ -584,17 +578,14 @@ const EditProfile = ({ user }) => {
               />
             </div>
             <div className="form-control w-full">
-              <label className="label" htmlFor="profile-location">
-                Location
-              </label>
-              <input
-                id="profile-location"
-                className="input input-bordered w-full rounded-xl"
-                value={location}
-                maxLength={100}
-                onChange={(event) => setLocation(event.target.value)}
-                placeholder="e.g. Ahmedabad, India"
-              />
+              <span className="label">Current city</span>
+              <p className="input input-bordered w-full rounded-xl flex items-center">
+                {user.location || "Waiting for location"}
+              </p>
+              <p className="text-xs mt-1 text-base-content/60">
+                Updates automatically when you move. Only your city is shown on
+                your profile.
+              </p>
             </div>
             <div className="form-control w-full">
               <label className="label" htmlFor="profile-goal">
