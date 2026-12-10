@@ -1440,3 +1440,321 @@ body {
   margin-top: 1rem;
   font-size: 0.875rem;
 }
+
+/* Calls remain usable while a conversation is open. */
+.call-panel,
+.call-notice {
+  position: fixed;
+  z-index: 100;
+  right: 1rem;
+  bottom: 6rem;
+  width: min(23rem, calc(100vw - 2rem));
+  max-height: min(75vh, 48rem);
+  overflow-y: auto;
+  border: 1px solid #3a3c50;
+  border-radius: 1.4rem;
+  background: #191d29;
+  color: #f2f1fb;
+  box-shadow: 0 20px 58px rgb(0 0 0 / 0.48);
+  padding: 1.2rem;
+}
+.call-panel--video {
+  width: min(39rem, calc(100vw - 2rem));
+}
+.call-panel__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+}
+.call-panel__kind {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.call-panel__kind svg {
+  width: 1rem;
+  height: 1rem;
+  color: #b4a5ff;
+}
+.call-panel__status {
+  color: #c3c1d0;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.call-panel__status--connected {
+  color: #8ce5bd;
+}
+.call-panel__person {
+  display: grid;
+  justify-items: center;
+  padding: 1.7rem 0.5rem 0.7rem;
+  text-align: center;
+}
+.call-panel__person h2 {
+  margin-top: 1.1rem;
+  font-size: 1.3rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.call-panel__person p {
+  margin-top: 0.2rem;
+  color: #c3c1d0;
+  font-size: 0.82rem;
+}
+.call-panel__portrait {
+  position: relative;
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+}
+.call-panel__portrait img,
+.call-panel__stage-placeholder img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.call-panel__portrait--ringing::after {
+  content: "";
+  position: absolute;
+  inset: -0.35rem;
+  border: 1px solid #aa99ff;
+  border-radius: 50%;
+  animation: call-ripple 2s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes call-ripple {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+.call-panel__stage {
+  position: relative;
+  margin-top: 1rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #10131c;
+  aspect-ratio: 16 / 9;
+}
+.call-panel__remote {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.call-panel__stage-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  color: #d8d5e7;
+  font-size: 0.85rem;
+}
+.call-panel__stage-placeholder img {
+  width: 4rem;
+  height: 4rem;
+}
+.call-panel__self {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.7rem;
+  width: clamp(4.5rem, 22%, 8rem);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 0.65rem;
+  background: #292d3a;
+  border: 1px solid #77778b;
+}
+.call-panel__self video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.call-panel__self span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #292d3a;
+  font-size: 0.7rem;
+}
+.call-panel__stage-name {
+  position: absolute;
+  bottom: 0.7rem;
+  left: 0.7rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.4rem;
+  background: rgb(0 0 0 / 0.6);
+  font-size: 0.75rem;
+}
+.call-panel__actions {
+  display: flex;
+  justify-content: center;
+  gap: 1.4rem;
+  margin-top: 1.3rem;
+}
+.call-action {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  color: #e7e5f0;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.call-action span {
+  display: grid;
+  place-items: center;
+  width: 3.15rem;
+  height: 3.15rem;
+  border-radius: 50%;
+  background: #35394a;
+  transition:
+    background-color 160ms,
+    transform 160ms;
+}
+.call-action svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.call-action:hover span {
+  transform: translateY(-2px);
+  background: #4b5065;
+}
+.call-action:focus-visible {
+  outline: 2px solid #b4a5ff;
+  outline-offset: 5px;
+  border-radius: 0.5rem;
+}
+.call-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.call-action--decline span,
+.call-action--decline:hover span {
+  background: #be3747;
+}
+.call-action--decline svg {
+  transform: rotate(135deg);
+}
+.call-action--accept span,
+.call-action--accept:hover span {
+  background: #168957;
+}
+.call-action--selected span {
+  background: #eeeafa;
+  color: #262036;
+}
+.call-panel__audio {
+  display: block;
+  margin: 1rem auto 0;
+  text-decoration: underline;
+  font-size: 0.8rem;
+}
+.call-panel__error {
+  margin-top: 0.75rem;
+  color: #ffb1b6;
+  font-size: 0.8rem;
+}
+.call-notice {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.875rem;
+}
+@media (min-width: 768px) {
+  .call-panel,
+  .call-notice {
+    bottom: 1.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .call-panel__portrait--ringing::after {
+    animation: none;
+  }
+  .call-action span {
+    transition: none;
+  }
+}
+
+.call-history {
+  min-width: min(19rem, 75vw);
+  max-width: min(23rem, 75vw);
+  padding: 0.9rem 1rem;
+  border: 1px solid #7566b1;
+  border-radius: 1rem;
+  background: #28243d;
+  color: #f2efff;
+  box-shadow: 0 7px 20px rgb(0 0 0 / 0.16);
+}
+.call-history__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.call-history__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.75rem;
+  background: #514477;
+  color: #e5dbff;
+}
+.call-history__icon svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.call-history__title {
+  font-size: 0.9rem;
+  font-weight: 750;
+}
+.call-history__outcome {
+  margin-top: 0.08rem;
+  color: #e3b0ba;
+  font-size: 0.75rem;
+}
+.call-history__outcome--completed {
+  color: #9ee4bd;
+}
+.call-history__duration {
+  margin-left: auto;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.45rem;
+  background: #46405b;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.call-history__details {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.85rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid #5d5673;
+  font-size: 0.75rem;
+}
+.call-history__details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.call-history__details dt {
+  color: #cdc6df;
+}
+.call-history__details dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+}

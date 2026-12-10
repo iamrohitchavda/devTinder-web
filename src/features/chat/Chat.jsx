@@ -1,3 +1,4 @@
+import { formatCallDuration } from "../../utils/callDuration";
 import { getErrorMessage } from "../../utils/errorMessage";
 import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
@@ -6,6 +7,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { showToast } from "../../utils/toastSlice";
 import axios from "axios";
 import ChatAssistant from "./ChatAssistant";
+import { useVoiceCall } from "../calls/CallContext";
 import { API_BASE_URL, DEFAULT_PROFILE_PHOTO } from "../../utils/constants";
 
 const QUICK_EMOJIS = ["👍", "❤️", "😂", "🎉", "🚀", "🔥", "👏", "👀"];
@@ -14,6 +16,7 @@ const Chat = () => {
   const { toUserId } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { startCall, call } = useVoiceCall();
   const location = useLocation();
   const [partner, setPartner] = useState(location.state?.receiver || null);
 
@@ -47,18 +50,23 @@ const Chat = () => {
   const currentUserPhoto = user?.data?.photoUrl || DEFAULT_PROFILE_PHOTO;
 
   useEffect(() => {
+    const controller = new AbortController();
+    setMessages([]);
     const fetchChatMessages = async () => {
       let chat = {};
       try {
         chat = await axios.get(`${API_BASE_URL}/chat/${toUserId}`, {
           withCredentials: true,
+          signal: controller.signal,
         });
+        if (controller.signal.aborted) return;
         setPartner(chat.data.data.partner);
         setError(null);
         createSocketConnection().emit("markMessagesRead", {
           receiverId: toUserId,
         });
       } catch (err) {
+        if (controller.signal.aborted) return;
         setError(
           getErrorMessage(
             err,
@@ -76,15 +84,25 @@ const Chat = () => {
               : "Unknown",
             text: msg.text,
             mediaUrl: msg.mediaUrl,
+            call: msg.call,
             deliveredAt: msg.deliveredAt,
             readAt: msg.readAt,
             createdAt: msg.createdAt,
           };
         });
-        setMessages(chatMessages);
+        setMessages((current) => {
+          const loaded = new Set(
+            chatMessages.map((message) => String(message._id)),
+          );
+          return [
+            ...chatMessages,
+            ...current.filter((message) => !loaded.has(String(message._id))),
+          ].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+        });
       }
     };
     fetchChatMessages();
+    return () => controller.abort();
   }, [toUserId]);
 
   useEffect(() => {
@@ -140,6 +158,20 @@ const Chat = () => {
       },
     );
 
+    const handleCallHistory = (message) => {
+      if (!(
+        (message.senderId === fromUserId && message.receiverId === toUserId) ||
+        (message.senderId === toUserId && message.receiverId === fromUserId)
+      ))
+        return;
+      setMessages((current) =>
+        current.some((item) => item._id === message._id)
+          ? current
+          : [...current, message],
+      );
+    };
+    socket.on("call:history", handleCallHistory);
+
     socket.on("messageDelivered", ({ messageId, deliveredAt }) => {
       setMessages((prevMessages) =>
         prevMessages.map((message) =>
@@ -194,6 +226,7 @@ const Chat = () => {
       socket.off("connection-unmatched", handleUnmatch);
       socket.off("connect_error", handleConnectError);
       socket.off("messageReceived");
+      socket.off("call:history", handleCallHistory);
       socket.off("messageDelivered");
       socket.off("messageUnsent");
       socket.off("typingStarted");
@@ -415,42 +448,91 @@ const Chat = () => {
             </div>
           </div>
 
-          <div className="dropdown dropdown-end">
+          <div className="flex items-center">
             <button
               type="button"
-              tabIndex={0}
-              aria-label="Chat options"
               className="btn btn-ghost btn-circle text-base-content/70 hover:text-primary"
+              aria-label={`Call ${receiverName}`}
+              title="Start voice call"
+              disabled={Boolean(call) || !partner}
+              onClick={() =>
+                startCall(toUserId, receiverName, "voice", receiverPhoto)
+              }
             >
               <svg
-                xmlns="http://www.w3.org/2000/svg"
                 className="h-5 w-5"
-                fill="none"
                 viewBox="0 0 24 24"
+                fill="none"
                 stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"
-                />
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.91.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z" />
               </svg>
             </button>
-            <ul
-              tabIndex={0}
-              className="dropdown-content menu z-20 mt-3 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-xl"
+            <button
+              type="button"
+              className="btn btn-ghost btn-circle text-base-content/70 hover:text-primary"
+              aria-label={`Video call ${receiverName}`}
+              title="Start video call"
+              disabled={Boolean(call) || !partner}
+              onClick={() =>
+                startCall(toUserId, receiverName, "video", receiverPhoto)
+              }
             >
-              <li>
-                <button
-                  type="button"
-                  onClick={handleClearChat}
-                  className="text-error"
+              <svg
+                className="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="5" width="13" height="14" rx="2" />
+                <path d="m16 10 5-3v10l-5-3z" />
+              </svg>
+            </button>
+            <div className="dropdown dropdown-end">
+              <button
+                type="button"
+                tabIndex={0}
+                aria-label="Chat options"
+                className="btn btn-ghost btn-circle text-base-content/70 hover:text-primary"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
                 >
-                  Delete chat for me
-                </button>
-              </li>
-            </ul>
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"
+                  />
+                </svg>
+              </button>
+              <ul
+                tabIndex={0}
+                className="dropdown-content menu z-20 mt-3 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-xl"
+              >
+                <li>
+                  <button
+                    type="button"
+                    onClick={handleClearChat}
+                    className="text-error"
+                  >
+                    Delete chat for me
+                  </button>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 
@@ -491,7 +573,7 @@ const Chat = () => {
                   ? "You"
                   : msg.senderName
                     ? msg.senderName
-                    : "Unknown"}
+                    : receiverName}
                 <time className="text-xs opacity-50 ml-2">
                   {msg.createdAt
                     ? new Date(msg.createdAt).toLocaleTimeString([], {
@@ -502,22 +584,92 @@ const Chat = () => {
                 </time>
               </div>
               <div
-                className={`chat-bubble shadow-sm ${
-                  msg.senderId === fromUserId
-                    ? "bg-primary text-primary-content"
-                    : "bg-base-100 text-base-content border border-base-200"
-                }`}
+                className={
+                  msg.call
+                    ? "call-history"
+                    : `chat-bubble shadow-sm ${msg.senderId === fromUserId ? "bg-primary text-primary-content" : "bg-base-100 text-base-content border border-base-200"}`
+                }
               >
-                {msg.mediaUrl && (
-                  <img
-                    src={msg.mediaUrl}
-                    alt="Shared in chat"
-                    className="mb-2 max-h-72 max-w-full rounded-xl object-cover"
-                  />
+                {msg.call ? (
+                  <div>
+                    <div className="call-history__heading">
+                      <span className="call-history__icon" aria-hidden="true">
+                        {msg.call.type === "video" ? (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <rect x="3" y="5" width="13" height="14" rx="2" />
+                            <path d="m16 10 5-3v10l-5-3z" />
+                          </svg>
+                        ) : (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
+                          </svg>
+                        )}
+                      </span>
+                      <div>
+                        <p className="call-history__title">
+                          {msg.call.type === "video" ? "Video" : "Voice"} call
+                        </p>
+                        <p
+                          className={`call-history__outcome ${msg.call.status === "completed" ? "call-history__outcome--completed" : ""}`}
+                        >
+                          {{
+                            completed: "Completed",
+                            missed: "Missed",
+                            declined: "Declined",
+                            cancelled: "Cancelled",
+                            failed: "Not connected",
+                          }[msg.call.status] || "Ended"}
+                        </p>
+                      </div>
+                      {msg.call.startedAt && (
+                        <span className="call-history__duration">
+                          {formatCallDuration(msg.call.durationSeconds)}
+                        </span>
+                      )}
+                    </div>
+                    <dl className="call-history__details">
+                      <div>
+                        <dt>{msg.call.startedAt ? "Started" : "Called"}</dt>
+                        <dd>
+                          {new Date(
+                            msg.call.startedAt || msg.call.initiatedAt,
+                          ).toLocaleString()}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Ended</dt>
+                        <dd>{new Date(msg.call.endedAt).toLocaleString()}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                ) : (
+                  <>
+                    {msg.mediaUrl && (
+                      <img
+                        src={msg.mediaUrl}
+                        alt="Shared in chat"
+                        className="mb-2 max-h-72 max-w-full rounded-xl object-cover"
+                      />
+                    )}
+                    {msg.text}
+                  </>
                 )}
-                {msg.text}
               </div>
-              {msg.senderId === fromUserId && (
+              {!msg.call && msg.senderId === fromUserId && (
                 <div className="chat-footer mt-1 flex items-center justify-end gap-2 text-xs opacity-60">
                   <span
                     className={`inline-flex items-center tracking-[-0.18em] ${

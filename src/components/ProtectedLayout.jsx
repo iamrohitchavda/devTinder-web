@@ -14,6 +14,7 @@ import { createSocketConnection } from "../utils/socket";
 import MatchCelebration from "./MatchCelebration";
 import { hideMatch, showMatch } from "../utils/matchSlice";
 import { removeConnection } from "../utils/connectionSlice";
+import VoiceCallProvider from "../features/calls/VoiceCallProvider";
 import { MobileNavigation } from "./AppNavigation";
 
 const ProtectedLayout = () => {
@@ -205,36 +206,40 @@ const ProtectedLayout = () => {
   }
 
   return (
-    <div className="app-shell flex flex-col min-h-screen">
-      <Navbar
-        radius={radius}
-        languages={languages}
-        includeOthers={includeOthers}
-        savePreferences={savePreferences}
-      />
-      <main className="app-main grow flex flex-col">
-        {locationState.status === "error" && (
-          <div
-            role="alert"
-            className="mx-auto mt-4 rounded-lg bg-warning/15 p-3 text-sm"
-          >
-            {locationState.message}{" "}
-            <button
-              type="button"
-              className="link link-primary ml-2"
-              onClick={() => setLocationRetry((value) => value + 1)}
+    <VoiceCallProvider>
+      <div className="app-shell flex flex-col min-h-screen">
+        <Navbar
+          radius={radius}
+          languages={languages}
+          includeOthers={includeOthers}
+          savePreferences={savePreferences}
+        />
+        <main className="app-main grow flex flex-col">
+          {locationState.status === "error" && (
+            <div
+              role="alert"
+              className="mx-auto mt-4 rounded-lg bg-warning/15 p-3 text-sm"
             >
-              Try again
-            </button>
-          </div>
-        )}
-        <Outlet context={{ locationState, radius, languages, includeOthers }} />
-      </main>
-      <Footer />
-      <MobileNavigation />
-      <Toast />
-      <MatchCelebration match={match} onClose={() => dispatch(hideMatch())} />
-    </div>
+              {locationState.message}{" "}
+              <button
+                type="button"
+                className="link link-primary ml-2"
+                onClick={() => setLocationRetry((value) => value + 1)}
+              >
+                Try again
+              </button>
+            </div>
+          )}
+          <Outlet
+            context={{ locationState, radius, languages, includeOthers }}
+          />
+        </main>
+        <Footer />
+        <MobileNavigation />
+        <Toast />
+        <MatchCelebration match={match} onClose={() => dispatch(hideMatch())} />
+      </div>
+    </VoiceCallProvider>
   );
 };
 
