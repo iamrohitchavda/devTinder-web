@@ -1,12 +1,23 @@
+import FormattedAiText from "./FormattedAiText";
 import axios from "axios";
 import { useDispatch } from "react-redux";
 import { removeFeed } from "../utils/feedSlice";
 import { API_BASE_URL } from "../utils/constants";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { showToast } from "../utils/toastSlice";
+import { getErrorMessage } from "../utils/errorMessage";
+import { Link } from "react-router-dom";
 import { showMatch } from "../utils/matchSlice";
 import ProfileInspector from "./ProfileInspector";
 
-const UserCard = ({ user, compact = false, showActions = true }) => {
+const UserCard = ({
+  user,
+  compact = false,
+  showActions = true,
+  eventId,
+  onSwiped,
+  onEventUnavailable,
+}) => {
   const {
     _id,
     firstName,
@@ -22,37 +33,85 @@ const UserCard = ({ user, compact = false, showActions = true }) => {
     availability = [],
   } = user || {};
   const dispatch = useDispatch();
+  const [swiping, setSwiping] = useState(false);
+  const swipeInProgress = useRef(false);
   const [animationClass, setAnimationClass] = useState("animate-slide-up");
   const [isInspectorOpen, setIsInspectorOpen] = useState(false);
+  const [showMatchHint, setShowMatchHint] = useState(false);
+  const [hint, setHint] = useState("");
+  const [hintError, setHintError] = useState("");
+  const [hintLoading, setHintLoading] = useState(false);
+  const explainMatch = async () => {
+    setHintLoading(true);
+    setHintError("");
+    try {
+      const response = await axios.post(
+        `${API_BASE_URL}/ai/suggestions`,
+        { type: "match", receiverId: _id },
+        { withCredentials: true },
+      );
+      setHint(response.data.data.text);
+    } catch (error) {
+      setHintError(
+        getErrorMessage(error, "Unable to generate an explanation."),
+      );
+    } finally {
+      setHintLoading(false);
+    }
+  };
   const imageHeight = compact ? "h-64 sm:h-72" : "h-[360px] sm:h-[420px]";
 
   const handleSendRequest = async (status, userId) => {
-    // trigger swipe animation
-    if (status === "interested") {
-      setAnimationClass("animate-swipe-right");
-    } else {
-      setAnimationClass("animate-swipe-left");
-    }
-
-    // wait for animation to complete before removing from feed
-    setTimeout(async () => {
-      try {
-        const response = await axios.post(
-          API_BASE_URL + `/swipes/${status}/${userId}`,
-          {},
-          { withCredentials: true },
-        );
-        if (response.data.data?.isMatch) {
-          dispatch(showMatch(response.data.data));
-        }
-        dispatch(removeFeed(userId));
-        // Reset animation for the next card that renders
-        setAnimationClass("animate-slide-up");
-      } catch (error) {
-        setAnimationClass("animate-slide-up");
-        console.error("Error sending connection request:", error);
+    if (swipeInProgress.current) return;
+    swipeInProgress.current = true;
+    setSwiping(true);
+    try {
+      const response = await axios.post(
+        `${API_BASE_URL}/swipes/${status}/${userId}`,
+        eventId ? { eventId } : {},
+        { withCredentials: true },
+      );
+      setAnimationClass(
+        status === "interested" ? "animate-swipe-right" : "animate-swipe-left",
+      );
+      if (response.data.data?.isMatch) dispatch(showMatch(response.data.data));
+      setTimeout(
+        () => (onSwiped ? onSwiped(userId) : dispatch(removeFeed(userId))),
+        350,
+      );
+    } catch (error) {
+      if (
+        error.response?.status === 409 &&
+        error.response?.data?.message ===
+          "You have already swiped on this developer"
+      ) {
+        if (onSwiped) onSwiped(userId);
+        else dispatch(removeFeed(userId));
       }
-    }, 350);
+      if (
+        eventId &&
+        error.response?.status === 403 &&
+        error.response?.data?.message === "Both people must join this event"
+      )
+        onSwiped?.(userId);
+      if (
+        eventId &&
+        error.response?.status === 404 &&
+        error.response?.data?.message === "This event is no longer available"
+      )
+        onEventUnavailable?.();
+      dispatch(
+        showToast({
+          type: "error",
+          message: getErrorMessage(
+            error,
+            "Unable to save your swipe. Please try again.",
+          ),
+        }),
+      );
+      swipeInProgress.current = false;
+      setSwiping(false);
+    }
   };
 
   return user ? (
@@ -156,9 +215,48 @@ const UserCard = ({ user, compact = false, showActions = true }) => {
         )}
 
         {showActions && (
+          <div onClick={(event) => event.stopPropagation()}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              aria-expanded={showMatchHint}
+              onClick={() => setShowMatchHint(!showMatchHint)}
+            >
+              Why we might click · AI
+            </button>
+            {showMatchHint && (
+              <div className="rounded-xl bg-base-200 p-3 mt-2 text-sm">
+                <p>
+                  Generate a tentative explanation using your derived traits and
+                  this person's traits, if they opted to share. The traits are
+                  sent to the configured AI provider (Groq or OpenAI).
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm mt-3"
+                  disabled={hintLoading}
+                  onClick={explainMatch}
+                >
+                  {hintLoading ? "Generating…" : "Generate explanation"}
+                </button>
+                {hintError && (
+                  <p className="text-error mt-2" role="alert">
+                    {hintError}{" "}
+                    <Link to="/profile/personality" className="link">
+                      Personality preferences
+                    </Link>
+                  </p>
+                )}
+                {hint && <FormattedAiText text={hint} />}
+              </div>
+            )}
+          </div>
+        )}
+        {showActions && (
           <div className="decision-actions">
             <button
               className="decision-command decision-command--pass"
+              disabled={swiping}
               onClick={(event) => {
                 event.stopPropagation();
                 handleSendRequest("ignored", _id);
@@ -178,6 +276,7 @@ const UserCard = ({ user, compact = false, showActions = true }) => {
 
             <button
               className="decision-command decision-command--connect"
+              disabled={swiping}
               onClick={(event) => {
                 event.stopPropagation();
                 handleSendRequest("interested", _id);

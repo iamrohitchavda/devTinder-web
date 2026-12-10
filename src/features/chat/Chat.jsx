@@ -1,14 +1,19 @@
-import { useParams, Link, useLocation } from "react-router-dom";
+import { getErrorMessage } from "../../utils/errorMessage";
+import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { createSocketConnection } from "../../utils/socket";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { showToast } from "../../utils/toastSlice";
 import axios from "axios";
+import ChatAssistant from "./ChatAssistant";
 import { API_BASE_URL, DEFAULT_PROFILE_PHOTO } from "../../utils/constants";
 
 const QUICK_EMOJIS = ["👍", "❤️", "😂", "🎉", "🚀", "🔥", "👏", "👀"];
 
 const Chat = () => {
   const { toUserId } = useParams();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
   const location = useLocation();
   const [partner, setPartner] = useState(location.state?.receiver || null);
 
@@ -50,16 +55,16 @@ const Chat = () => {
         });
         setPartner(chat.data.data.partner);
         setError(null);
+        createSocketConnection().emit("markMessagesRead", {
+          receiverId: toUserId,
+        });
       } catch (err) {
-        if (err.response?.status === 500) {
-          setError("Can't connect to server. Please try again later.");
-        } else if (err.response?.status === 403) {
-          setError(
-            err.response?.data?.message || "You cannot message this user.",
-          );
-        } else {
-          setError("Something went wrong. Please try again later.");
-        }
+        setError(
+          getErrorMessage(
+            err,
+            "Unable to load this conversation. Please try again.",
+          ),
+        );
       }
       if (chat?.data?.data?.messages) {
         const chatMessages = chat.data.data.messages.map((msg) => {
@@ -87,6 +92,19 @@ const Chat = () => {
     const socket = createSocketConnection();
     // As soon as the page loads, the socket connection is made, and joinChat event is emitted
 
+    const handleUnmatch = ({ userId }) => {
+      if (userId !== toUserId) return;
+      setMessages([]);
+      dispatch(
+        showToast({
+          type: "info",
+          message:
+            "This connection is no longer available and the chat was deleted.",
+        }),
+      );
+      navigate("/connections", { replace: true });
+    };
+    socket.on("connection-unmatched", handleUnmatch);
     socket.emit("joinChat", { receiverId: toUserId });
 
     socket.on(
@@ -161,6 +179,11 @@ const Chat = () => {
       }
     });
 
+    const handleConnectError = () =>
+      setError(
+        "Unable to connect to chat. Check your connection and try again.",
+      );
+    socket.on("connect_error", handleConnectError);
     socket.on("chat-error", ({ message }) => setError(message));
 
     // When the component unmounts or user navigates away, cleanly remove the listeners
@@ -168,7 +191,8 @@ const Chat = () => {
     return () => {
       clearTimeout(typingTimeoutRef.current);
       socket.emit("typingStop", { receiverId: toUserId });
-      console.log("leaving chat component. cleaning listeners...");
+      socket.off("connection-unmatched", handleUnmatch);
+      socket.off("connect_error", handleConnectError);
       socket.off("messageReceived");
       socket.off("messageDelivered");
       socket.off("messageUnsent");
@@ -178,7 +202,7 @@ const Chat = () => {
       socket.off("status-changed");
       socket.off("chat-error");
     };
-  }, [fromUserId, toUserId]);
+  }, [fromUserId, toUserId, dispatch, navigate]);
 
   useEffect(() => {
     const hasUnreadMessages = messages.some(
@@ -204,7 +228,11 @@ const Chat = () => {
     if (!newMessage.trim()) return;
 
     const socket = createSocketConnection();
-
+    if (!socket.connected) {
+      setError("Chat is disconnected. Wait for it to reconnect and try again.");
+      return;
+    }
+    setError(null);
     socket.emit("sendMessage", {
       text: newMessage,
       receiverId: toUserId,
@@ -294,8 +322,7 @@ const Chat = () => {
       setError(null);
     } catch (error) {
       setError(
-        error.response?.data?.message ||
-          "Unable to upload image. Please try again.",
+        getErrorMessage(error, "Unable to upload image. Please try again."),
       );
     } finally {
       setUploading(false);
@@ -317,7 +344,7 @@ const Chat = () => {
       });
       setMessages([]);
     } catch (err) {
-      setError(err.response?.data?.message || "Unable to delete this chat.");
+      setError(getErrorMessage(err, "Unable to delete this chat."));
     }
   };
 
@@ -333,7 +360,7 @@ const Chat = () => {
         prevMessages.filter((message) => message._id !== messageId),
       );
     } catch (err) {
-      setError(err.response?.data?.message || "Unable to unsend this message.");
+      setError(getErrorMessage(err, "Unable to unsend this message."));
     }
   };
 
@@ -642,6 +669,11 @@ const Chat = () => {
             >
               GIF
             </button>
+            <ChatAssistant
+              key={toUserId}
+              receiverId={toUserId}
+              draft={newMessage}
+            />
             <input
               type="text"
               placeholder="Type your message..."
@@ -666,7 +698,19 @@ const Chat = () => {
             </button>
           </form>
           {error && (
-            <p className="absolute -top-7 text-xs text-error">{error}</p>
+            <div
+              role="alert"
+              className="absolute bottom-full left-4 right-4 mb-2 flex items-center justify-between gap-3 rounded-lg border border-error/30 bg-base-100 p-3 text-sm text-error shadow-lg"
+            >
+              <span>{error}</span>
+              <button
+                type="button"
+                aria-label="Dismiss error"
+                onClick={() => setError(null)}
+              >
+                ×
+              </button>
+            </div>
           )}
         </div>
       </div>

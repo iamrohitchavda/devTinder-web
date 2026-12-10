@@ -21,12 +21,6 @@ export const getProfileCompletion = (profile = {}) => {
       label: "Set collaboration availability",
       complete: profile.availability?.length > 0,
     },
-    {
-      label: "Answer three prompts",
-      complete:
-        profile.profilePrompts?.filter(({ answer }) => answer?.trim()).length >=
-        3,
-    },
   ];
 
   const completed = checks.filter(({ complete }) => complete).length;

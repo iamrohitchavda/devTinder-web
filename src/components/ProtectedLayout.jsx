@@ -8,16 +8,23 @@ import { addUser, setLoading, setError } from "../utils/userSlice";
 import { useEffect, useState } from "react";
 import Toast from "./Toast";
 import Loader from "./Loader";
+import { getErrorMessage } from "../utils/errorMessage";
 
 import { createSocketConnection } from "../utils/socket";
 import MatchCelebration from "./MatchCelebration";
 import { hideMatch, showMatch } from "../utils/matchSlice";
+import { removeConnection } from "../utils/connectionSlice";
 import { MobileNavigation } from "./AppNavigation";
 
 const ProtectedLayout = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { data: userData, loading } = useSelector((store) => store.user);
+  const {
+    data: userData,
+    loading,
+    error: sessionError,
+  } = useSelector((store) => store.user);
+  const [sessionRetry, setSessionRetry] = useState(0);
   const match = useSelector((store) => store.match.data);
   const [locationState, setLocationState] = useState({
     status: "loading",
@@ -25,6 +32,29 @@ const ProtectedLayout = () => {
   });
   const [locationRetry, setLocationRetry] = useState(0);
   const [radius, setRadius] = useState("50");
+  const [languages, setLanguages] = useState([]);
+  const [includeOthers, setIncludeOthers] = useState(true);
+
+  useEffect(() => {
+    if (!userData?._id) return;
+    const preferences = userData.discoveryPreferences;
+    setRadius(String(preferences?.radius ?? 50));
+    setLanguages(preferences?.languages || []);
+    setIncludeOthers(preferences?.includeOthers ?? true);
+  }, [userData?._id, userData?.discoveryPreferences]);
+
+  const savePreferences = async (preferences) => {
+    const response = await axios.patch(
+      `${API_BASE_URL}/user/discovery-preferences`,
+      { ...preferences, radius: Number(preferences.radius) },
+      { withCredentials: true },
+    );
+    const saved = response.data.data;
+    setRadius(String(saved.radius));
+    setLanguages(saved.languages);
+    setIncludeOthers(saved.includeOthers);
+    dispatch(addUser({ ...userData, discoveryPreferences: saved }));
+  };
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -39,15 +69,17 @@ const ProtectedLayout = () => {
         });
         dispatch(addUser(res.data.data));
       } catch (error) {
-        const message =
-          error.response?.data?.message || "Unable to load your session";
+        const message = getErrorMessage(
+          error,
+          "Unable to load your session. Please try again.",
+        );
         dispatch(setError(message));
         if (error.response?.status === 401) navigate("/login");
       }
     };
 
     fetchUser();
-  }, [dispatch, navigate, userData]);
+  }, [dispatch, navigate, userData, sessionRetry]);
 
   useEffect(() => {
     if (!userData) return;
@@ -55,9 +87,14 @@ const ProtectedLayout = () => {
     const socket = createSocketConnection();
     socket.emit("goOnline");
     const handleMatchCreated = (matchData) => dispatch(showMatch(matchData));
+    const handleUnmatch = ({ userId }) => dispatch(removeConnection(userId));
     socket.on("match-created", handleMatchCreated);
+    socket.on("connection-unmatched", handleUnmatch);
 
-    return () => socket.off("match-created", handleMatchCreated);
+    return () => {
+      socket.off("match-created", handleMatchCreated);
+      socket.off("connection-unmatched", handleUnmatch);
+    };
   }, [dispatch, userData]);
 
   useEffect(() => {
@@ -147,9 +184,34 @@ const ProtectedLayout = () => {
     );
   }
 
+  if (!userData && sessionError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="text-center" role="alert">
+          <p className="text-error">{sessionError}</p>
+          <button
+            type="button"
+            className="btn btn-outline mt-4"
+            onClick={() => {
+              dispatch(setLoading(true));
+              setSessionRetry((value) => value + 1);
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="app-shell flex flex-col min-h-screen">
-      <Navbar radius={radius} setRadius={setRadius} />
+      <Navbar
+        radius={radius}
+        languages={languages}
+        includeOthers={includeOthers}
+        savePreferences={savePreferences}
+      />
       <main className="app-main grow flex flex-col">
         {locationState.status === "error" && (
           <div
@@ -166,7 +228,7 @@ const ProtectedLayout = () => {
             </button>
           </div>
         )}
-        <Outlet context={{ locationState, radius }} />
+        <Outlet context={{ locationState, radius, languages, includeOthers }} />
       </main>
       <Footer />
       <MobileNavigation />

@@ -112,7 +112,7 @@ export const validateProfileForm = ({
   if (collaborationRoles.length > 3)
     return "Choose up to 3 collaboration roles.";
   if (availability.length > 4) return "Choose up to 4 availability options.";
-  if (profilePrompts.length > 3) return "Answer up to 3 profile prompts.";
+
   if (profilePrompts.some(({ answer }) => answer.length > 180)) {
     return "Each build note must be 180 characters or fewer.";
   }

@@ -1,3 +1,4 @@
+import { getErrorMessage } from "../../utils/errorMessage";
 import axios from "axios";
 import { addFeed, setError, setLoading } from "../../utils/feedSlice";
 import { useDispatch, useSelector } from "react-redux";
@@ -6,11 +7,15 @@ import { Link, useOutletContext } from "react-router-dom";
 import { API_BASE_URL } from "../../utils/constants";
 import UserCard from "../../components/UserCard";
 import Loader from "../../components/Loader";
+import Modal from "../../components/Modal";
 
 const Feed = () => {
   const { data: feed, loading, error } = useSelector((state) => state.feed);
   const user = useSelector((state) => state.user.data);
-  const { locationState, radius } = useOutletContext();
+  const { locationState, radius, languages, includeOthers } =
+    useOutletContext();
+  const [hasMore, setHasMore] = useState(false);
+  const languageKey = languages.join(",");
   const [refresh, setRefresh] = useState(0);
   const [premiumFeature, setPremiumFeature] = useState("");
   const [featureMessage, setFeatureMessage] = useState("");
@@ -36,9 +41,7 @@ const Feed = () => {
       );
       setRefresh((value) => value + 1);
     } catch (error) {
-      setFeatureMessage(
-        error.response?.data?.message || "Unable to undo this swipe.",
-      );
+      setFeatureMessage(getErrorMessage(error, "Unable to undo this swipe."));
     } finally {
       setUndoing(false);
     }
@@ -55,17 +58,13 @@ const Feed = () => {
       try {
         const response = await axios.get(`${API_BASE_URL}/feed`, {
           withCredentials: true,
-          params: radius ? { radius } : {},
           signal: controller.signal,
         });
+        setHasMore(response.data.data.length === 10);
         dispatch(addFeed(response.data.data));
       } catch (error) {
         if (!controller.signal.aborted)
-          dispatch(
-            setError(
-              error.response?.data?.message || "Unable to load the feed",
-            ),
-          );
+          dispatch(setError(getErrorMessage(error, "Unable to load the feed")));
       }
     };
     getFeed();
@@ -73,6 +72,8 @@ const Feed = () => {
   }, [
     dispatch,
     radius,
+    languageKey,
+    includeOthers,
     refresh,
     user?._id,
     longitude,
@@ -87,28 +88,76 @@ const Feed = () => {
         <p>One thoughtful introduction at a time.</p>
       </div>
       <div
-        className="flex flex-wrap justify-center gap-3 mb-6"
+        className="flex justify-center gap-3 mb-6"
         aria-label="Premium discovery features"
       >
         <button
           type="button"
-          className="btn btn-outline btn-sm"
+          className="btn btn-outline btn-circle"
           disabled={undoing}
           onClick={undo}
+          aria-label="Undo last swipe"
+          title="Undo last swipe"
         >
-          Undo last swipe <span className="badge badge-sm">Premium</span>
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10a6 6 0 0 1 0 12h-2" />
+          </svg>
         </button>
         {isPremium ? (
-          <Link to="/matches/history" className="btn btn-outline btn-sm">
-            Previous matches
+          <Link
+            to="/matches/history"
+            className="btn btn-outline btn-circle"
+            aria-label="Previous matches"
+            title="Previous matches"
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5M12 7v5l3 2" />
+            </svg>
           </Link>
         ) : (
           <button
             type="button"
-            className="btn btn-outline btn-sm"
+            className="btn btn-outline btn-circle"
             onClick={() => setPremiumFeature("Previous matches")}
+            aria-label="Previous matches"
+            title="Previous matches"
           >
-            Previous matches <span className="badge badge-sm">Premium</span>
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5M12 7v5l3 2" />
+            </svg>
           </button>
         )}
       </div>
@@ -123,28 +172,19 @@ const Feed = () => {
         </div>
       )}
       {premiumFeature && (
-        <div
-          className="w-full max-w-sm mb-6 rounded-xl border border-primary/30 bg-base-200 p-4"
-          role="status"
-        >
-          <div className="flex justify-between gap-4">
-            <h2 className="font-bold">{premiumFeature}</h2>
-            <button
-              type="button"
-              aria-label="Close premium information"
-              onClick={() => setPremiumFeature("")}
-            >
-              ×
-            </button>
-          </div>
-          <p className="mt-2 text-sm text-base-content/75">
-            This premium feature is coming soon. Subscriptions and add-ons are
-            not available to purchase yet.
+        <Modal title="Upgrade to unlock" onClose={() => setPremiumFeature("")}>
+          <p className="mt-4 text-sm leading-relaxed text-base-content/80">
+            {premiumFeature} is available with Gold or Platinum. Subscriptions
+            and add-ons are coming soon and cannot be purchased yet.
           </p>
-          <Link to="/premium" className="btn btn-primary btn-sm mt-3">
+          <Link
+            to="/premium"
+            className="btn btn-primary mt-6 w-full"
+            onClick={() => setPremiumFeature("")}
+          >
             Explore plans
           </Link>
-        </div>
+        </Modal>
       )}
       {locationState.status === "loading" ? (
         <p role="status">{locationState.message}</p>
@@ -153,19 +193,30 @@ const Feed = () => {
       ) : loading ? (
         <Loader />
       ) : error ? (
-        <p role="alert" className="text-error">
-          {error}
-        </p>
-      ) : feed.length ? (
-        <UserCard user={feed[0]} />
-      ) : (
-        <div className="text-center">
-          <p>No more profiles found{radius ? " within this distance" : ""}.</p>
+        <div role="alert" className="text-center">
+          <p className="text-error">{error}</p>
           <button
+            type="button"
             className="btn btn-outline btn-sm mt-3"
             onClick={() => setRefresh((value) => value + 1)}
           >
             Try again
+          </button>
+        </div>
+      ) : feed.length ? (
+        <UserCard key={feed[0]._id} user={feed[0]} />
+      ) : (
+        <div className="text-center">
+          <p>
+            {hasMore
+              ? "Ready to see more profiles?"
+              : `No more profiles found${radius ? " within this distance" : ""}.`}
+          </p>
+          <button
+            className="btn btn-outline btn-sm mt-3"
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            {hasMore ? "Show more profiles" : "Try again"}
           </button>
         </div>
       )}

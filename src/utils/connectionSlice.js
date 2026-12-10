@@ -15,6 +15,9 @@ const connectionSlice = createSlice({
       state.loading = false;
       state.error = null;
     },
+    removeConnection: (state, action) => {
+      state.data = state.data.filter((user) => user._id !== action.payload);
+    },
     removeConnections: (state) => {
       state.data = [];
       state.loading = false;
@@ -27,6 +30,11 @@ const connectionSlice = createSlice({
   },
 });
 
-export const { addConnections, removeConnections, setLoading, setError } =
-  connectionSlice.actions;
+export const {
+  addConnections,
+  removeConnection,
+  removeConnections,
+  setLoading,
+  setError,
+} = connectionSlice.actions;
 export default connectionSlice.reducer;

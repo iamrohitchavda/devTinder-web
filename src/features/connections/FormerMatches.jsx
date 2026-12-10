@@ -1,3 +1,4 @@
+import { getErrorMessage } from "../../utils/errorMessage";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
@@ -24,9 +25,7 @@ export default function FormerMatches() {
       })
       .catch((err) => {
         if (!controller.signal.aborted)
-          setError(
-            err.response?.data?.message || "Unable to load previous matches.",
-          );
+          setError(getErrorMessage(err, "Unable to load previous matches."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);

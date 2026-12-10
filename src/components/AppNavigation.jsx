@@ -6,7 +6,8 @@ import { API_BASE_URL, DEFAULT_PROFILE_PHOTO } from "../utils/constants";
 import { removeUser } from "../utils/userSlice";
 import { removeFeed } from "../utils/feedSlice";
 import { removeConnections } from "../utils/connectionSlice";
-import { hideToast } from "../utils/toastSlice";
+import { hideToast, showToast } from "../utils/toastSlice";
+import { getErrorMessage } from "../utils/errorMessage";
 import { createSocketConnection } from "../utils/socket";
 
 const ProfileMenu = ({ variant }) => {
@@ -37,15 +38,23 @@ const ProfileMenu = ({ variant }) => {
       await axios.post(`${API_BASE_URL}/logout`, {}, { withCredentials: true });
       createSocketConnection().disconnect();
     } catch (error) {
-      console.error("Error during logout:", error);
-    } finally {
-      dispatch(removeUser());
-      dispatch(removeFeed());
-      dispatch(removeConnections());
-      dispatch(hideToast());
-      setOpen(false);
-      navigate("/login");
+      dispatch(
+        showToast({
+          type: "error",
+          message: getErrorMessage(
+            error,
+            "Unable to log out. Please try again.",
+          ),
+        }),
+      );
+      return;
     }
+    dispatch(removeUser());
+    dispatch(removeFeed());
+    dispatch(removeConnections());
+    dispatch(hideToast());
+    setOpen(false);
+    navigate("/login");
   };
 
   return (
@@ -91,6 +100,26 @@ const NavigationItems = ({ variant }) => {
   return (
     <>
       <ProfileMenu variant={variant} />
+      <NavLink
+        to="/events"
+        className={({ isActive }) =>
+          `${variant}__item ${isActive ? `${variant}__item--active` : ""}`
+        }
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M7 3v4M17 3v4M3 10h18M8 14h2M14 14h2M8 18h2" />
+        </svg>
+        <span>Events</span>
+      </NavLink>
       <NavLink
         to="/"
         end

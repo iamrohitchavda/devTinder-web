@@ -10,11 +10,11 @@ const Toast = () => {
     if (show) {
       const timer = setTimeout(() => {
         dispatch(hideToast());
-      }, 3000);
+      }, 5000);
 
       return () => clearTimeout(timer);
     }
-  }, [show, dispatch]);
+  }, [show, message, dispatch]);
 
   if (!show) return null;
 
@@ -104,10 +104,14 @@ const Toast = () => {
 
   return (
     <div className="toast toast-top toast-center z-50">
-      <div className={`alert ${getAlertClass()}`}>
+      <div
+        className={`alert ${getAlertClass()}`}
+        role={type === "error" ? "alert" : "status"}
+      >
         {getIcon()}
         <span>{message}</span>
         <button
+          aria-label="Dismiss notification"
           onClick={() => dispatch(hideToast())}
           className="btn btn-sm btn-circle btn-ghost"
         >

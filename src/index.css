@@ -158,7 +158,7 @@ body {
   bottom: max(0.75rem, env(safe-area-inset-bottom));
   left: 0.85rem;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.2rem;
   border: 1px solid rgb(255 255 255 / 0.11);
   border-radius: 1.25rem;
@@ -1380,4 +1380,63 @@ body {
 .profile-overview__bio {
   color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
   line-height: 1.6;
+}
+
+.filter-popover {
+  max-height: min(80vh, 42rem);
+  overflow-y: auto;
+}
+.language-filter {
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+}
+.language-filter__heading {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  padding: 0.35rem 0;
+}
+.language-filter__heading span {
+  display: grid;
+  gap: 0.15rem;
+}
+.language-filter__heading small {
+  opacity: 0.7;
+}
+.language-filter__heading svg {
+  transition: transform 0.2s ease;
+}
+.language-selector {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.65rem;
+}
+.language-selector__options {
+  max-height: 12rem;
+  overflow-y: auto;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 0.75rem;
+  padding: 0.25rem 0.75rem;
+}
+.language-selector__option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.5rem;
+  cursor: pointer;
+}
+.language-selector__option:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.language-filter__fallback {
+  display: flex;
+  align-items: start;
+  gap: 0.65rem;
+  margin-top: 1rem;
+  font-size: 0.875rem;
 }

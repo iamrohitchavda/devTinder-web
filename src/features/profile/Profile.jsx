@@ -13,6 +13,17 @@ const Profile = () => {
       </div>
     );
   if (!user) return null;
+  const activePlan =
+    ["gold", "platinum"].includes(user.membershipPlan) &&
+    new Date(user.membershipExpiresAt) > new Date()
+      ? user.membershipPlan
+      : "free";
+  const planName =
+    activePlan === "free"
+      ? "Silver · Free"
+      : activePlan === "gold"
+        ? "Gold"
+        : "Platinum";
   return (
     <section className="profile-overview">
       <div className="profile-overview__top">
@@ -25,6 +36,7 @@ const Profile = () => {
           to="/profile/edit"
           className="profile-overview__settings"
           aria-label="Edit profile settings"
+          title="Profile settings"
         >
           <svg
             viewBox="0 0 24 24"
@@ -35,13 +47,10 @@ const Profile = () => {
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <path d="M12 8a4 4 0 100 8 4 4 0 000-8z" />
-            <path
-              d="M19.4 15a1.7 1.7 0 00.34 1.88l.06.06-1.8 3.12-.1-.03a1.7 1.7 0 00-1.8.64l-.06.08h-3.6l-.05-.08a1.7 1.7 0 00-1.8-.64l-.1.03-1.8-3.12.06-.06A1.7 1.7 0 009.1 15l-.1-.03v-3.6l.1-.03a1.7 1.7 0 00.34-1.88l-.06-.06 1.8-3.12.1.03a1.7 1.7 0 001.8-.64l.06-.08h3.6l.05.08a1.7 1.7 0 001.8.64l.1-.03 1.8 3.12-.06.06a1.7 1.7 0 00-.34 1.88l.1.03v3.6z"
-              transform="translate(-2 -1)"
-            />
+            {/* Lucide settings icon; see THIRD_PARTY_NOTICES.md. */}
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
           </svg>
-          <span>Settings</span>
         </Link>
       </div>
       <div className="profile-overview__identity">
@@ -72,7 +81,7 @@ const Profile = () => {
         <div className="profile-overview__plan">
           <div>
             <span>Current plan</span>
-            <strong>Silver · Free</strong>
+            <strong>{planName}</strong>
             <p>Explore the available plans and their benefits.</p>
           </div>
           <Link to="/premium" className="btn btn-outline btn-sm">
@@ -116,9 +125,14 @@ const Profile = () => {
             ))}
           </div>
         )}
-        <Link to="/profile/edit" className="btn btn-outline btn-sm">
-          Edit profile
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link to="/profile/edit" className="btn btn-outline btn-sm">
+            Edit profile
+          </Link>
+          <Link to="/profile/personality" className="btn btn-outline btn-sm">
+            Personality preferences
+          </Link>
+        </div>
       </div>
     </section>
   );

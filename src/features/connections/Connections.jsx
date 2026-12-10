@@ -1,17 +1,18 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { API_BASE_URL } from "../../utils/constants";
 import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  addConnections,
-  setError,
-  setLoading,
-} from "../../utils/connectionSlice";
+import { addConnections, setError } from "../../utils/connectionSlice";
 import { Link } from "react-router-dom";
 import Loader from "../../components/Loader";
+import ProfileInspector from "../../components/ProfileInspector";
+import { showToast } from "../../utils/toastSlice";
+import { getErrorMessage } from "../../utils/errorMessage";
+import { createSocketConnection } from "../../utils/socket";
 
 const Connections = () => {
   const dispatch = useDispatch();
+  const [selectedId, setSelectedId] = useState(null);
   const {
     data: connections,
     loading,
@@ -19,33 +20,40 @@ const Connections = () => {
   } = useSelector((state) => state.connection);
 
   useEffect(() => {
+    let active = true;
+    let requestNumber = 0;
     const fetchConnections = async () => {
-      if (connections.length > 0) {
-        dispatch(setLoading(false));
-        return;
-      }
-
+      const request = ++requestNumber;
       try {
-        const res = await axios.get(API_BASE_URL + "/user/connections", {
+        const res = await axios.get(`${API_BASE_URL}/user/connections`, {
           withCredentials: true,
         });
-        dispatch(addConnections(res.data.data));
+        if (active && request === requestNumber)
+          dispatch(addConnections(res.data.data));
       } catch (error) {
-        dispatch(
-          setError(
-            error.response?.data?.message || "Unable to load connections",
-          ),
-        );
+        if (active && request === requestNumber)
+          dispatch(
+            setError(getErrorMessage(error, "Unable to load connections")),
+          );
       }
     };
-
+    const socket = createSocketConnection();
+    socket.on("unread-changed", fetchConnections);
+    socket.on("connection-unmatched", fetchConnections);
+    socket.on("connect", fetchConnections);
     fetchConnections();
-  }, [connections.length, dispatch]);
+    return () => {
+      active = false;
+      socket.off("unread-changed", fetchConnections);
+      socket.off("connection-unmatched", fetchConnections);
+      socket.off("connect", fetchConnections);
+    };
+  }, [dispatch]);
 
   const unmatch = async (connection) => {
     if (
       !window.confirm(
-        `Unmatch ${connection.firstName}? You will no longer be able to chat.`,
+        `Unmatch ${connection.firstName}? Your chat history will be permanently deleted for both of you.`,
       )
     )
       return;
@@ -59,7 +67,15 @@ const Connections = () => {
         ),
       );
     } catch (error) {
-      dispatch(setError(error.response?.data?.message || "Unable to unmatch."));
+      dispatch(
+        showToast({
+          type: "error",
+          message: getErrorMessage(
+            error,
+            "Unable to unmatch. Please try again.",
+          ),
+        }),
+      );
     }
   };
 
@@ -124,8 +140,12 @@ const Connections = () => {
           return (
             <div
               key={connection._id}
-              className={`modern-card flex flex-col p-6 hover:-translate-y-1 transition-transform animate-slide-up bg-base-100 shadow-xl`}
+              className="modern-card flex flex-col p-6 hover:-translate-y-1 transition-transform animate-slide-up bg-base-100 shadow-xl cursor-pointer"
               style={{ animationDelay: `${index * 50}ms` }}
+              onClick={(event) => {
+                if (!event.target.closest("a, button"))
+                  setSelectedId(connection._id);
+              }}
             >
               <div className="flex items-center gap-4 mb-4">
                 <div className="w-16 h-16 rounded-full overflow-hidden shrink-0 border-2 border-primary/20 bg-base-200">
@@ -140,12 +160,30 @@ const Connections = () => {
                 </div>
                 <div>
                   <h2 className="text-xl font-bold leading-tight">
-                    {firstName} {lastName}
+                    <button
+                      type="button"
+                      className="text-left hover:underline focus-visible:underline"
+                      onClick={() => setSelectedId(connection._id)}
+                      aria-label={`View ${firstName} ${lastName || ""}'s profile`}
+                    >
+                      {firstName} {lastName}
+                    </button>
                   </h2>
+                  <p className="text-xs text-base-content/60 mt-1">
+                    View profile
+                  </p>
                   <p className="text-sm text-base-content/60 capitalize mt-0.5">
                     {age ? `${age} yrs` : ""} {gender ? `• ${gender}` : ""}
                   </p>
                 </div>
+                {connection.unreadCount > 0 && (
+                  <span
+                    className="badge badge-primary ml-auto shrink-0"
+                    aria-label={`${connection.unreadCount} unread messages`}
+                  >
+                    {connection.unreadCount > 9 ? "9+" : connection.unreadCount}
+                  </span>
+                )}
               </div>
 
               {bio && (
@@ -233,14 +271,23 @@ const Connections = () => {
                 to={`/chat/${connection._id}`}
                 state={{ receiver: connection }}
               >
-                <button className="btn btn-outline btn-sm w-full mt-4 rounded-full hover:bg-primary hover:text-white hover:border-primary transition-colors">
-                  Open socket
-                </button>
+                <span className="btn btn-outline btn-sm w-full mt-4 rounded-full hover:bg-primary hover:text-white hover:border-primary transition-colors">
+                  Open chat
+                </span>
               </Link>
             </div>
           );
         })}
       </div>
+      {selectedId &&
+        connections.some((connection) => connection._id === selectedId) && (
+          <ProfileInspector
+            user={connections.find(
+              (connection) => connection._id === selectedId,
+            )}
+            onClose={() => setSelectedId(null)}
+          />
+        )}
     </div>
   );
 };

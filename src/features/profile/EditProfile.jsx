@@ -1,8 +1,10 @@
+import { getErrorMessage } from "../../utils/errorMessage";
 import { useRef, useState } from "react";
 import axios from "axios";
 import { useDispatch } from "react-redux";
 import { API_BASE_URL, DEFAULT_PROFILE_PHOTO } from "../../utils/constants";
 import { addUser } from "../../utils/userSlice";
+import BioGenerator from "./BioGenerator";
 import UserCard from "../../components/UserCard";
 import { showToast } from "../../utils/toastSlice";
 import {
@@ -26,8 +28,8 @@ const ROLE_OPTIONS = [
   "mentor",
 ];
 
-const formatProjects = (projects = []) =>
-  projects.map(({ title, url }) => `${title} | ${url}`).join("\n");
+const copyProjects = (projects = []) =>
+  projects.map(({ title, url }) => ({ title: title || "", url: url || "" }));
 
 const toPromptAnswers = (prompts = []) =>
   Object.fromEntries(prompts.map(({ promptId, answer }) => [promptId, answer]));
@@ -48,7 +50,7 @@ const EditProfile = ({ user }) => {
     relationshipGoal: user.relationshipGoal || "",
     githubUrl: user.githubUrl || "",
     portfolioUrl: user.portfolioUrl || "",
-    projects: formatProjects(user.projects),
+    projects: copyProjects(user.projects),
     collaborationRoles: user.collaborationRoles || [],
     availability: user.availability || [],
     promptAnswers: toPromptAnswers(user.profilePrompts),
@@ -63,6 +65,7 @@ const EditProfile = ({ user }) => {
   const [photoStatus, setPhotoStatus] = useState("");
   const draggedPhoto = useRef(null);
   const [bio, setBio] = useState(user.bio || "");
+  const [showBioGenerator, setShowBioGenerator] = useState(false);
   const [skills, setSkills] = useState(user.skills?.join(", ") || "");
   const [age, setAge] = useState(user.age || "");
   const [job, setJob] = useState(user.job || "");
@@ -72,7 +75,7 @@ const EditProfile = ({ user }) => {
   );
   const [githubUrl, setGithubUrl] = useState(user.githubUrl || "");
   const [portfolioUrl, setPortfolioUrl] = useState(user.portfolioUrl || "");
-  const [projects, setProjects] = useState(formatProjects(user.projects));
+  const [projects, setProjects] = useState(copyProjects(user.projects));
   const [collaborationRoles, setCollaborationRoles] = useState(
     user.collaborationRoles || [],
   );
@@ -95,7 +98,7 @@ const EditProfile = ({ user }) => {
     relationshipGoal !== initialData.relationshipGoal ||
     githubUrl !== initialData.githubUrl ||
     portfolioUrl !== initialData.portfolioUrl ||
-    projects !== initialData.projects ||
+    JSON.stringify(projects) !== JSON.stringify(initialData.projects) ||
     JSON.stringify(collaborationRoles) !==
       JSON.stringify(initialData.collaborationRoles) ||
     JSON.stringify(availability) !== JSON.stringify(initialData.availability) ||
@@ -170,10 +173,7 @@ const EditProfile = ({ user }) => {
       setPhotoStatus("Photo saved.");
     } catch (err) {
       setPhotoStatus("");
-      setError(
-        err.response?.data?.message ||
-          "Unable to save photo. Please try again.",
-      );
+      setError(getErrorMessage(err, "Unable to save photo. Please try again."));
     } finally {
       setUploadingPhoto(false);
     }
@@ -190,8 +190,7 @@ const EditProfile = ({ user }) => {
     } catch (err) {
       setPhotoStatus("");
       setError(
-        err.response?.data?.message ||
-          "Unable to save photos. Please try again.",
+        getErrorMessage(err, "Unable to save photos. Please try again."),
       );
     } finally {
       setUploadingPhoto(false);
@@ -223,11 +222,9 @@ const EditProfile = ({ user }) => {
         .split(",")
         .map((skill) => skill.trim())
         .filter((skill) => skill);
-      const projectRows = projects
-        .split("\n")
-        .map((project) => project.split("|").map((value) => value.trim()))
-        .filter((values) => values.some(Boolean));
-      const projectList = projectRows.map(([title, url]) => ({ title, url }));
+      const projectList = projects
+        .map(({ title, url }) => ({ title: title.trim(), url: url.trim() }))
+        .filter(({ title, url }) => title || url);
 
       const interestList = interests
         .split(",")
@@ -305,20 +302,12 @@ const EditProfile = ({ user }) => {
         promptAnswers,
       });
     } catch (err) {
-      dispatch(
-        showToast({
-          message:
-            err.response?.data?.message || "Update failed. Please try again.",
-          type: "error",
-        }),
+      const message = getErrorMessage(
+        err,
+        "Unable to update your profile. Please try again.",
       );
-      if (err.response && err.response.data) {
-        setError(
-          err.response.data.message || "Update failed. Please try again.",
-        );
-      } else {
-        setError("Something went wrong. Please try again later.");
-      }
+      dispatch(showToast({ message, type: "error" }));
+      setError(message);
     } finally {
       setSavingProfile(false);
     }
@@ -326,6 +315,15 @@ const EditProfile = ({ user }) => {
 
   return (
     <div className="container mx-auto px-4 py-8 animate-fade-in mb-10 w-full overflow-hidden">
+      {showBioGenerator && (
+        <BioGenerator
+          onClose={() => setShowBioGenerator(false)}
+          onUse={(suggestion) => {
+            setBio(suggestion);
+            setShowBioGenerator(false);
+          }}
+        />
+      )}
       <div className="text-center mb-10 animate-slide-up">
         <p className="page-kicker">YOUR SIGNAL</p>
         <h1 className="page-heading mb-2">Your Profile</h1>
@@ -544,6 +542,18 @@ const EditProfile = ({ user }) => {
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
               />
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setShowBioGenerator(true)}
+                >
+                  Write a bio with AI
+                </button>
+                <span className="text-xs text-base-content/60">
+                  {bio.length}/500
+                </span>
+              </div>
             </div>
 
             <div className="form-control w-full">
@@ -672,17 +682,93 @@ const EditProfile = ({ user }) => {
                   Featured projects / pinned repositories
                 </span>
               </label>
-              <textarea
-                className="textarea textarea-bordered w-full rounded-xl min-h-24"
-                placeholder={
-                  "DevTinder | https://github.com/you/devtinder\nMy portfolio | https://example.com"
-                }
-                value={projects}
-                onChange={(event) => setProjects(event.target.value)}
-              />
-              <span className="mt-1 text-xs text-base-content/50">
-                One per line: project name | URL. Up to three.
-              </span>
+              <p className="text-xs text-base-content/60 mb-3">
+                Add up to three projects. Both fields are required for each
+                project.
+              </p>
+              <div className="space-y-3">
+                {projects.map((project, index) => (
+                  <div
+                    key={index}
+                    className="flex flex-col sm:flex-row gap-2 items-start sm:items-end"
+                  >
+                    <div className="w-full">
+                      <label
+                        className="label py-1"
+                        htmlFor={`project-name-${index}`}
+                      >
+                        Project name
+                      </label>
+                      <input
+                        id={`project-name-${index}`}
+                        className="input input-bordered w-full rounded-xl"
+                        maxLength={80}
+                        placeholder="e.g. DevTinder"
+                        value={project.title}
+                        onChange={(event) =>
+                          setProjects((current) =>
+                            current.map((item, i) =>
+                              i === index
+                                ? { ...item, title: event.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                      />
+                    </div>
+                    <div className="w-full">
+                      <label
+                        className="label py-1"
+                        htmlFor={`project-url-${index}`}
+                      >
+                        Project URL
+                      </label>
+                      <input
+                        id={`project-url-${index}`}
+                        type="url"
+                        className="input input-bordered w-full rounded-xl"
+                        placeholder="https://github.com/you/project"
+                        value={project.url}
+                        onChange={(event) =>
+                          setProjects((current) =>
+                            current.map((item, i) =>
+                              i === index
+                                ? { ...item, url: event.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm sm:mb-2"
+                      aria-label={`Remove project ${index + 1}`}
+                      onClick={() =>
+                        setProjects((current) =>
+                          current.filter((_, i) => i !== index),
+                        )
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {projects.length < 3 && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm mt-3 self-start"
+                  onClick={() =>
+                    setProjects((current) => [
+                      ...current,
+                      { title: "", url: "" },
+                    ])
+                  }
+                >
+                  Add project
+                </button>
+              )}
             </div>
 
             <div className="form-control w-full sm:col-span-2">
@@ -737,7 +823,7 @@ const EditProfile = ({ user }) => {
             <div className="form-control w-full sm:col-span-2">
               <label className="label py-1">
                 <span className="label-text font-semibold text-base-content/80">
-                  Profile prompts — answer up to three
+                  Profile prompts — optional
                 </span>
               </label>
               <div className="prompt-editor">

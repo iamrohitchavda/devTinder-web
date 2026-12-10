@@ -3,8 +3,11 @@ import ProtectedLayout from "./components/ProtectedLayout";
 import PublicLayout from "./components/PublicLayout";
 import Login from "./features/auth/Login";
 import Profile from "./features/profile/Profile";
+import Personality from "./features/profile/Personality";
 import ProfileSettings from "./features/profile/ProfileSettings";
 import Feed from "./features/feed/Feed";
+import Events from "./features/events/Events";
+import EventFeed from "./features/events/EventFeed";
 import { Provider } from "react-redux";
 import appStore from "./utils/appStore";
 import Error404 from "./components/Error404";
@@ -25,8 +28,11 @@ function App() {
 
             <Route path="/" element={<ProtectedLayout />}>
               <Route index element={<Feed />} />
+              <Route path="events" element={<Events />} />
+              <Route path="events/:eventId" element={<EventFeed />} />
               <Route path="profile" element={<Profile />} />
               <Route path="profile/edit" element={<ProfileSettings />} />
+              <Route path="profile/personality" element={<Personality />} />
               <Route path="connections" element={<Connections />} />
               <Route path="matches/history" element={<FormerMatches />} />
               <Route path="premium" element={<Premium />} />

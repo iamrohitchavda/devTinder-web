@@ -1,5 +1,6 @@
 import { useState } from "react";
 import axios from "axios";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { getCurrentLocation } from "../../utils/currentLocation";
 import { addUser } from "../../utils/userSlice";
 import { useDispatch } from "react-redux";
@@ -42,15 +43,7 @@ const Login = () => {
       dispatch(addUser(res.data.data));
       navigate("/");
     } catch (err) {
-      if (err.response?.data) {
-        setError(
-          err.response.data.message || "Login failed. Please try again.",
-        );
-        setEmail("");
-        setPassword("");
-      } else {
-        setError("Something went wrong. Please try again later.");
-      }
+      setError(getErrorMessage(err, "Login failed. Please try again."));
     }
   };
 
@@ -84,15 +77,11 @@ const Login = () => {
       dispatch(addUser(res.data.data));
       navigate("/");
     } catch (err) {
-      if (err.response?.data) {
-        setError(
-          err.response.data.message || "Sign up failed. Please try again.",
-        );
-      } else {
-        setError(
-          err.message || "Something went wrong. Please try again later.",
-        );
-      }
+      setError(
+        err.isAxiosError
+          ? getErrorMessage(err, "Sign up failed. Please try again.")
+          : err.message || "Unable to get your location.",
+      );
     } finally {
       setSigningUp(false);
     }
